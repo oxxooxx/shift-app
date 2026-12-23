@@ -1,4 +1,4 @@
-// address of the Apps Script web app (TEST copy of the sheet)
+// address of the Apps Script web app (the team's real sheet)
 window.APP_CONFIG = {
-  api: 'https://script.google.com/macros/s/AKfycbwu1I964XHnToK4tTXHD2Rn0JUU3HdVzZh9GE4T3Gjho8HhsrAQH_BNHWsIo8PxR-UUTw/exec',
+  api: 'https://script.google.com/macros/s/AKfycbwYNhOZbWF-G012kUvleXeAtj0IMulh0zAfCNjcK4MhjZs0eLEUYyzr7fHoLtHmPNjD/exec',
 };

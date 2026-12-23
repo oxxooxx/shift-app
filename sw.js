@@ -1,5 +1,5 @@
 // offline shell: the app's own files are cached (new version fetched in the background); server calls are never cached
-const CACHE = 'shift-app-v5';
+const CACHE = 'shift-app-v6';
 const FILES = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
