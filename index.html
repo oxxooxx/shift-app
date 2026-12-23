@@ -315,7 +315,7 @@ input[type=text],input[type=date],input[type=password],input[type=tel],select{wi
    ============================================================ */
 const CFG = window.APP_CONFIG || {};
 const DEMO = !CFG.api;
-const VERSION = '2.2';
+const VERSION = '2.3';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const jsq = v => esc(JSON.stringify(v));
@@ -430,27 +430,28 @@ function demoServer() {
 }
 function busy(d) { ST.busy = Math.max(0, ST.busy + d); $('#prog').classList.toggle('on', ST.busy > 0); }
 async function api(fn, ...args) {
-  busy(1);
+  const tk = ST.token, save = fn.startsWith('submit') && args[1] === true;
+  busy(1); if (save) ST.saving = true;
   try {
     let j;
     if (DEMO) {
       const srv = await demoServer();
       await new Promise(r => setTimeout(r, 180));
-      j = srv.call({ fn, token: ST.token, args });
+      j = srv.call({ fn, token: tk, args });
     } else {
       let res;
       try {
         res = await fetch(CFG.api, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ fn, token: ST.token, args }) });
+          body: JSON.stringify({ fn, token: tk, args }) });
       } catch (e) { throw Object.assign(new Error('ต่ออินเทอร์เน็ตไม่ได้ — ลองใหม่อีกครั้ง'), { code: 'net' }); }
       try { j = await res.json(); } catch (e) { throw Object.assign(new Error('เซิร์ฟเวอร์ตอบกลับไม่ถูกต้อง — ลองใหม่อีกครั้ง'), { code: 'net' }); }
     }
     if (!j.ok) throw Object.assign(new Error(j.error || 'เกิดข้อผิดพลาด'), { code: j.code || '' });
     return j.data;
   } catch (e) {
-    if (e.code === 'auth') { signOut(e.message); }
+    if (e.code === 'auth' && fn !== 'logout' && tk === ST.token) signOut(e.message);   // not for answers that belong to an earlier sign-in
     throw e;
-  } finally { busy(-1); }
+  } finally { busy(-1); if (save) ST.saving = false; }
 }
 
 // ---------- data ----------
@@ -480,6 +481,8 @@ const initial = k => esc(String(k).replace(/^[เแโใไ]/, '').charAt(0));
 // profile picture (own photo or ready-made face), otherwise the first letter on the person's colour
 const picHtml = d => /^av:/.test(d) ? face(+d.slice(3)) : `<img src="${esc(d)}" alt="">`;
 const avc = (k, cls, color) => { const p = ST.photos[k]; return `<span class="av ${cls || ''}" style="background:${p && p.d ? 'none' : color}">${p && p.d ? picHtml(p.d) : initial(k)}</span>`; };
+// sign-in screens are open to anyone with the link: letters only, never the pictures
+const letterAv = (k, cls, color) => `<span class="av ${cls}" style="background:${color}">${initial(k)}</span>`;
 const av = (k, cls) => avc(k, cls, pcolor(k));
 // download pictures only when somebody changed theirs (vs = { name: version } from the server)
 async function syncPhotos(vs) {
@@ -487,7 +490,7 @@ async function syncPhotos(vs) {
   const same = Object.keys(vs).length === Object.keys(ST.photos).length && Object.keys(vs).every(k => ST.photos[k] && ST.photos[k].v === vs[k]);
   if (same || ST.photoBusy) return;
   ST.photoBusy = true;
-  try { ST.photos = await api('photos'); LS.set('photos', ST.photos); render(); if (ST.ov.length && ST.ov[ST.ov.length - 1].t !== 'photo') renderOv(); } catch (e) { /* letters stay */ } finally { ST.photoBusy = false; }
+  try { const p = await api('photos'); if (!ST.token) return; ST.photos = p; LS.set('photos', ST.photos); render(); if (ST.ov.length && ST.ov[ST.ov.length - 1].t !== 'photo') renderOv(); } catch (e) { /* letters stay */ } finally { ST.photoBusy = false; }
 }
 function times() {
   const t = String(ST.D.times || '').split('·').map(s => s.trim());
@@ -528,29 +531,68 @@ function toast(msg, bad) {
   t.innerHTML = `<div class="toast ${bad ? 'bad' : ''}" role="status">${esc(msg)}</div>`;
   clearTimeout(toastT); toastT = setTimeout(() => { t.innerHTML = ''; }, bad ? 4200 : 2600);
 }
-function openSheet(html) { ST.sheet = html; drawSheet(); pushNav('sheet'); }
-function closeSheet(fromNav) { if (!ST.sheet) return; ST.sheet = null; drawSheet(); if (!fromNav) popNav(); }
+function openSheet(html) { ST.sheet = html; drawSheet(); }
+function closeSheet() { if (!ST.sheet) return; ST.sheet = null; drawSheet(); }
 function drawSheet() {
   $('#sheet').innerHTML = ST.sheet ? `<div class="scrim" data-act="closeSheet"></div><div class="sheet" role="dialog"><div class="grab"></div>${ST.sheet}</div>` : '';
+  navSync();
 }
-function openOv(o) { ST.ov.push(o); renderOv(); pushNav('ov'); }
-function closeOv(fromNav) { if (!ST.ov.length) return; ST.ov.pop(); renderOv(); if (!fromNav) popNav(); }
-// phone back button closes the sheet/screen on top instead of leaving the app
-let navDepth = 0, navSkip = 0;
-function pushNav(k) { try { history.pushState({ k }, ''); navDepth++; } catch (e) { /* not allowed */ } }
-function popNav() { if (navDepth > 0) { navDepth--; navSkip++; try { history.back(); } catch (e) { navSkip--; } } }
-window.addEventListener('popstate', () => {
-  if (navSkip) { navSkip--; return; }
-  navDepth = Math.max(0, navDepth - 1);
-  if (ST.sheet) closeSheet(true); else if (ST.ov.length) closeOv(true);
+function openOv(o) { ST.ov.push(o); renderOv(); }
+function closeOv() { if (!ST.ov.length || savingNow()) return; ST.ov.pop(); renderOv(); }
+// leaving in the middle of a save would hide whether it worked
+function savingNow() { if (ST.saving) toast('กำลังบันทึก รอสักครู่'); return !!ST.saving; }
+
+// ---------- phone back button / back gesture (Android + iPhone) ----------
+// The browser history always holds as many steps as the app has layers to go back through, counted from what is on screen:
+//   sheet → inner step (review, crop) → screen → tab → วันนี้ → (nothing left: the phone leaves the app, as in any app)
+// Buttons inside the app only change the screen; navSync() then corrects the history, so both ways can never disagree.
+const ovStep = o => (o.done ? 0 : o.t === 'book' ? (o.step === 'check' && !o.direct ? 1 : 0) : o.t === 'photo' ? (o.step === 'crop' ? 1 : 0) : o.t === 'act' ? (o.preview ? 1 : 0) : 0);
+function navWant() {
+  if (ST.screen === 'login') return ST.login.who ? 1 : 0;
+  if (ST.screen !== 'app' || !ST.D) return 0;
+  return (ST.tab !== 'home' ? 1 : 0) + ST.ov.reduce((t, o) => t + 1 + ovStep(o), 0) + (ST.sheet ? 1 : 0);
+}
+let navAt = (history.state && history.state.d) || 0, navWait = 0, navT = 0;   // after a reload the browser still holds the old steps
+function navSync() { clearTimeout(navT); navT = setTimeout(navFix, 0); }
+// Chrome skips history steps the user never touched: a tab restored at start gets its step at the first tap, not before
+let navHold = false;
+document.addEventListener('click', () => { if (navHold) { navHold = false; navSync(); } }, true);
+function navFix() {
+  if (navWait || navHold) return;
+  const want = navWant();
+  try {
+    while (navAt < want) history.pushState({ d: ++navAt }, '');
+    if (navAt > want) {
+      navWait = setTimeout(() => { navWait = 0; navAt = navWant(); }, 1500);   // the browser never answered: don't stay stuck
+      history.go(want - navAt);
+    }
+  } catch (e) { /* history not allowed here (embedded preview) */ }
+}
+function stepBack() {
+  const o = ST.ov[ST.ov.length - 1];
+  if (ST.screen === 'login') { ST.login.who = null; ST.login.pin = ''; ST.login.err = ''; return render(); }
+  if (ST.sheet) return closeSheet();
+  if (o) {
+    if (savingNow()) return;
+    if (!ovStep(o)) return closeOv();
+    if (o.t === 'act') o.preview = null; else if (o.t === 'photo') { o.step = ''; o.src = null; } else { o.step = 'pick'; o.err = ''; }
+    return renderOv();
+  }
+  if (ST.tab !== 'home') { ST.tab = 'home'; render(); window.scrollTo(0, 0); }
+}
+window.addEventListener('popstate', e => {
+  const d = (e.state && e.state.d) || 0;
+  if (navWait) { clearTimeout(navWait); navWait = 0; navAt = d; return navSync(); }   // our own correction arrived
+  const steps = navAt - d; navAt = d;
+  for (let i = 0; i < steps && navWant() > d; i++) stepBack();
+  navSync();
 });
 
 function signOut(msg) {
-  const tok = ST.token;
-  ST.token = null; ST.D = null; LS.del('token'); LS.del('data');
+  if (ST.token && !msg) api('logout').catch(() => {});   // before the token is cleared, so the server can drop it
+  ST.token = null; ST.D = null; ST.photos = {}; ['token', 'data', 'photos', 'last'].forEach(LS.del);
   ST.ov = []; ST.sheet = null; renderOv(); drawSheet();
   ST.screen = 'login'; ST.login = { who: null, pin: '', err: msg || '', people: null, busy: false };
-  if (tok && !msg) api('logout').catch(() => {});
   render(); loadPeople();
 }
 
@@ -575,6 +617,7 @@ if (document.fonts) document.fonts.ready.then(fitNames);
 const pcols = n => `grid-template-columns:repeat(${n === 4 ? 2 : Math.max(1, Math.min(n, 3))},minmax(0,1fr))`;
 let lastTab = '';
 function render() {
+  navSync();
   const app = $('#app');
   const demo = DEMO ? `<div class="demo"><span>ข้อมูลตัวอย่าง · <b>PIN 1234</b></span><button class="mode" data-act="theme" data-v="${isDark() ? 'light' : 'dark'}">${ic(isDark() ? 'sun' : 'moon')}${isDark() ? 'โหมดสว่าง' : 'โหมดมืด'}</button></div>` : '';
   if (ST.screen === 'login') { app.innerHTML = demo + loginHtml(); return; }
@@ -601,14 +644,14 @@ function loginHtml() {
     return `<div class="login"><div class="lghero">${scene('am', true)}<h1>ตารางกะทีม</h1><p>ดูกะและลงวันหยุดได้จากมือถือ</p></div>
       <div class="lgbox"><h2>คุณคือใคร</h2>${L.err ? alertBox('bad', esc(L.err)) : ''}
       ${!P ? '<div class="spin"></div>' : `<div class="who" style="${pcols(P.people.length)}">${P.people.map((p, i) => `<button data-act="who" data-v="${esc(p.name)}">
-        ${avc(p.name, 'lg', PCOL[i % PCOL.length])}${esc(p.name)}</button>`).join('')}</div>
+        ${letterAv(p.name, 'lg', PCOL[i % PCOL.length])}${esc(p.name)}</button>`).join('')}</div>
         <p class="muted small" style="text-align:center;margin-top:24px">ยังไม่มี PIN ขอให้ผู้ดูแลตั้งให้</p>`}</div></div>`;
   }
   const p = L.people.people.find(x => x.name === L.who) || {}, i = L.people.people.indexOf(p), len = p.len || 0;
   const n = Math.max(len || 4, L.pin.length);
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', len ? '' : 'ok', '0', 'del'];
   return `<div class="pinpg"><button class="icobtn" data-act="whoBack" aria-label="กลับ">${I.left}</button>
-    <div class="me">${avc(L.who, 'xl', PCOL[Math.max(0, i) % PCOL.length])}
+    <div class="me">${letterAv(L.who, 'xl', PCOL[Math.max(0, i) % PCOL.length])}
       <h1>${esc(L.who)}</h1><div class="muted">${p.pin ? 'ใส่ PIN เพื่อเข้าใช้งาน' : 'ยังไม่มี PIN ขอให้ผู้ดูแลตั้งให้ก่อน'}</div></div>
     <div class="dots6 ${L.shake ? 'shake' : ''}">${Array.from({ length: n }, (_, k) => `<i class="${k < L.pin.length ? 'f' : ''}"></i>`).join('')}</div>
     <div class="perr" role="alert">${esc(L.err || '')}</div>
@@ -616,7 +659,7 @@ function loginHtml() {
       : k === 'ok' ? `<button class="fn" data-act="key" data-v="ok" style="color:var(--pri)">ตกลง</button>` : `<button data-act="key" data-v="${k}" ${p.pin && !L.busy ? '' : 'disabled'}>${k}</button>`).join('')}</div></div>`;
 }
 async function loadPeople() {
-  try { ST.login.people = await api('people'); syncPhotos(ST.login.people.photoV); } catch (e) { ST.login.err = e.message; }
+  try { ST.login.people = await api('people'); } catch (e) { ST.login.err = e.message; }
   if (ST.screen === 'login') render();
 }
 async function pinKey(k) {
@@ -890,6 +933,7 @@ function lookSheet() {
 //   overlays (full screens): booking, actions, PINs, log, install
 // ============================================================
 function renderOv() {
+  navSync();
   const box = $('#ov'), o = ST.ov[ST.ov.length - 1];
   if (!o) { box.innerHTML = ''; document.body.style.overflow = ''; return; }
   const old = box.querySelector('.ov'), top = old ? old.scrollTop : 0, same = old && old.dataset.t === o.t + (o.step || '');
@@ -1235,7 +1279,7 @@ function photoHtml(o) {
       <label class="btn">${I.camera}ถ่ายรูป<input type="file" accept="image/*" capture="user" data-ch="photo"></label></div>
     <div class="sect">หรือเลือกการ์ตูน</div><div class="card faces">${FACES.map((_, i) => `<button class="${cur === 'av:' + i ? 'on' : ''}" data-act="phFace" data-v="${i}" aria-label="การ์ตูนแบบที่ ${i + 1}">${face(i)}</button>`).join('')}</div>
     ${cur ? `<button class="btn full" data-act="phLetter">${I.letter}กลับไปใช้ตัวอักษร</button>` : ''}
-    <p class="muted small" style="text-align:center">ทุกคนที่เปิดลิงก์แอปเห็นรูปนี้</p>` };
+    <p class="muted small" style="text-align:center">เห็นเฉพาะคนในทีมที่เข้าสู่ระบบแล้ว</p>` };
 }
 // read the picked file, shrink it to at most 1200px (phone photos are huge) and open the crop screen
 async function photoPick(o, file) {
@@ -1431,7 +1475,7 @@ document.addEventListener('touchend', e => {
 // came back to the app after a while -> refresh quietly
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (document.hidden) { hiddenAt = Date.now(); if (ST.token) LS.set('last', { tab: ST.tab, at: hiddenAt }); return; }
   if (ST.D && ST.token && Date.now() - hiddenAt > 60000) refresh(true);
 });
 
@@ -1439,9 +1483,18 @@ document.addEventListener('visibilitychange', () => {
 applyTheme();
 // demo data starts fresh on every load, so an old demo sign-in can't be reused
 if (DEMO) { ST.token = null; LS.del('token'); }
-if (!DEMO && 'serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* not allowed here */ } }
+if (!DEMO && 'serviceWorker' in navigator) { try { 
+  // a new version was installed while opening: switch to it at once, unless the user already started something
+  const had = navigator.serviceWorker.controller, t0 = Date.now();
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (had && Date.now() - t0 < 15000 && !ST.ov.length && !ST.sheet && !ST.busy && !(ST.screen === 'login' && ST.login.who)) location.reload();
+  });
+  navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* not allowed here */ } }
 if (ST.token) {
   ST.screen = 'app';
+  // phones close apps in the background: coming back within 30 minutes opens the same tab
+  const last = LS.get('last');
+  if (last && Date.now() - last.at < 18e5 && ['cal', 'leave', 'more'].includes(last.tab)) { ST.tab = last.tab; navHold = true; }
   const cached = LS.get('data');
   if (cached && !DEMO) { try { setData(cached); ST.stale = true; } catch (e) { ST.D = null; } }
   render(); refresh(true);
