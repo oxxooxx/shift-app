@@ -1,0 +1,2337 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>ทดลอง ตารางกะ</title>
+<meta name="claude:search" content="แอปมือถือดูตารางกะและลงวันหยุดของทีม เข้าด้วยชื่อและ PIN ดูกะวันนี้ ปฏิทินกะทั้งทีม สิทธิ์วันหยุดคงเหลือ แล้วเลือกวันลาจากปฏิทินหลายวันในครั้งเดียว มีแถบเมนูด้านล่าง โทนน้ำเงินม่วง เลือกโหมดสว่างหรือมืดได้">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f5fc">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ตารางกะ">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* ---------- design tokens ----------
+   type: 4 sizes (--t1..--t4) + one extra for calendar cells (--tc) · 2 weights (400 / 600)
+   space: multiples of 4 · radius: 8 / 16 / 24 / full
+   colour: neutral ground + ink + ONE brand colour (indigo-violet) · light mode / dark mode (neutral grey-black like Google & YouTube) · shift & leave colours are data */
+:root{
+  --t1:32px;--t2:20px;--t3:16px;--t4:14px;--tc:11px;--w:400;--b:600;
+  --r1:8px;--r2:16px;--r3:24px;--rf:999px;
+  --bg:#f4f5fc;--card:#fff;--ink:#14173a;--muted:#5c6080;--line:#e4e6f3;--soft:#eceefa;
+  --pri:#4146d8;--pri-ink:#fff;--pri-soft:#e9eaff;--h1:#2a35b8;--h2:#6a45dc;--tint:42,46,140;
+  --ok:#0f7a55;--ok-soft:#def5ea;--bad:#bf2f1b;--bad-soft:#fde9e5;--warn:#8f4a00;--warn-soft:#fff0d6;
+  --am:#14693d;--am-s:#d8f3e2;--pm:#964400;--pm-s:#ffe2c4;--off:#565f73;--off-s:#e6e9f1;
+  --sick:#b3261e;--sick-s:#fde0de;--pers:#765300;--pers-s:#fff0c2;--vac:#07607c;--vac-s:#d0eef8;--hol:#5f35a8;--hol-s:#ebe3fb;
+  --swap:#2150b8;--swap-s:#dde8fd;--bday:#a8225f;--bday-s:#fde2f0;--sp:#1d6a5c;--sp-s:#d2f2ec;--doc:#3b3fb6;--doc-s:#e6e8ff;
+  /* one step deeper: your own name in the team calendar */
+  --am-m:#8edcad;--pm-m:#ffb876;--off-m:#bfc5d6;--sick-m:#f8a9a4;--pers-m:#ffd95f;--vac-m:#8ad2ec;--hol-m:#cbb0f5;--swap-m:#a6c4fb;--bday-m:#f7a8ce;--sp-m:#86dacb;
+  --sh:0 1px 2px rgba(var(--tint),.05),0 4px 16px rgba(var(--tint),.07);--sh2:0 8px 24px rgba(var(--tint),.24);
+  --safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
+  color-scheme:light;
+}
+:root[data-mode=dark]{
+  --bg:#0f0f0f;--card:#1f1f1f;--ink:#f1f1f1;--muted:#aaaaaa;--line:#343434;--soft:#2c2c2c;
+  --pri:#a9aeff;--pri-ink:#14163c;--pri-soft:#33365c;--h1:#2b34a6;--h2:#5a3cc0;--tint:0,0,0;
+  --ok:#5bd6a4;--ok-soft:#153a2f;--bad:#ff9a87;--bad-soft:#46211c;--warn:#ffc069;--warn-soft:#3f2d12;
+  --am:#7fdca6;--am-s:#17402c;--pm:#ffb877;--pm-s:#4a2c10;--off:#bdbdbd;--off-s:#383838;
+  --sick:#ff9f97;--sick-s:#4b1f1d;--pers:#f2cd66;--pers-s:#413410;--vac:#7fd3ee;--vac-s:#0f3c4b;--hol:#cbb2ff;--hol-s:#37265c;
+  --swap:#a3c1ff;--swap-s:#1f3260;--bday:#ff9fca;--bday-s:#4c1c36;--sp:#7ddccb;--sp-s:#133f38;--doc:#b9bcff;--doc-s:#2b2f63;
+  --am-m:#2f7a53;--pm-m:#8a5526;--off-m:#5c5c5c;--sick-m:#8a3f3b;--pers-m:#79642a;--vac-m:#25708a;--hol-m:#694f9c;--swap-m:#40609f;--bday-m:#8c4068;--sp-m:#2c7569;
+  --sh:0 1px 2px rgba(0,0,0,.3);--sh2:0 8px 24px rgba(0,0,0,.45);color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--w) var(--t3)/1.5 Anuphan,"Noto Sans Thai","Leelawadee UI",Tahoma,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+b,h1,h2,h3{font-weight:var(--b)}
+p{margin:8px 0}
+:where(button,input,select):focus-visible{outline:3px solid color-mix(in srgb,var(--pri) 45%,transparent);outline-offset:2px}
+.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ic.s{width:16px;height:16px}.ic.l{width:24px;height:24px}
+#app{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;position:relative}
+.view{padding:calc(16px + var(--safe-t)) 16px calc(112px + var(--safe-b))}
+.fade{animation:fadein .24s ease-out}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}}
+.muted{color:var(--muted)}.small{font-size:var(--t4)}.grow{flex:1}.num{font-variant-numeric:tabular-nums}
+/* demo strip (sample data only) */
+.demo{background:var(--card);border-bottom:1px solid var(--line);font-size:var(--t4);display:flex;align-items:center;gap:8px;padding:4px 16px;line-height:1.4;color:var(--muted)}
+.demo b{color:var(--ink)}
+.demo .mode{margin:0 -8px 0 auto;min-height:44px;padding:0 8px;display:flex;align-items:center;gap:8px;color:var(--ink);white-space:nowrap}
+.prog{position:fixed;top:0;left:0;right:0;height:4px;z-index:90;overflow:hidden;opacity:0;transition:opacity .2s;pointer-events:none}
+.prog.on{opacity:1}
+.prog i{position:absolute;inset:0;width:40%;background:var(--pri);animation:prog 1s ease-in-out infinite}
+@keyframes prog{0%{left:-40%}100%{left:100%}}
+/* header */
+.hd{display:flex;align-items:center;gap:12px;margin:0 0 16px;min-height:48px}
+.hd h1{font-size:var(--t2);line-height:1.3;margin:0}
+.hd .sub{color:var(--muted);font-size:var(--t4)}
+.icobtn{width:44px;height:44px;border-radius:var(--r2);display:grid;place-items:center;background:var(--card);box-shadow:var(--sh);flex:none}
+.icobtn:disabled{opacity:.35;cursor:default}
+.icobtn svg{width:20px;height:20px}
+.av{width:40px;height:40px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-weight:var(--b);font-size:var(--t3);line-height:1;flex:none}
+.av.lg{width:56px;height:56px;font-size:var(--t2)}.av.xl{width:72px;height:72px;font-size:var(--t1)}
+.av.sm{width:24px;height:24px;font-size:var(--t4)}
+.kic{width:40px;height:40px;border-radius:var(--r2);display:grid;place-items:center;flex:none;background:var(--cs,var(--pri-soft));color:var(--c,var(--pri))}
+.av img,.av svg.face{width:100%;height:100%;border-radius:50%;display:block;object-fit:cover}
+.avbtn{position:relative;border-radius:50%;display:block;flex:none}
+.avbtn .cam{position:absolute;right:-4px;bottom:-4px;width:24px;height:24px;border-radius:50%;background:var(--pri);color:var(--pri-ink);display:grid;place-items:center;box-shadow:0 0 0 2px var(--bg)}
+.avbtn .cam .ic{width:14px;height:14px}
+.av.xxl{width:128px;height:128px;font-size:var(--t1);box-shadow:var(--sh2)}
+.faces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;justify-items:center}
+.faces button{border-radius:50%;width:100%;max-width:72px;aspect-ratio:1}
+.faces button.on{box-shadow:0 0 0 2px var(--card),0 0 0 5px var(--pri)}
+.faces svg{width:100%;height:100%;display:block;border-radius:50%}
+label.btn{cursor:pointer}label.btn input{position:absolute;opacity:0;width:1px;height:1px}label.btn:focus-within{outline:3px solid var(--pri);outline-offset:2px}
+.crop{position:relative;width:min(100%,320px);aspect-ratio:1;margin:8px auto 0;overflow:hidden;border-radius:var(--r3);background:#000;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.crop img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;pointer-events:none;-webkit-user-drag:none}
+.crop::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 400px rgba(0,0,0,.55);outline:2px solid #fff;outline-offset:-2px;pointer-events:none}
+.zoom{display:flex;align-items:center;gap:12px;max-width:320px;margin:16px auto 0}
+.zoom input{flex:1;height:44px;accent-color:var(--pri)}
+/* cards */
+.card{background:var(--card);border-radius:var(--r3);box-shadow:var(--sh);padding:16px;margin-bottom:12px}
+.card h2,.card h3{margin:0 0 4px;font-size:var(--t3)}
+.sect{font-size:var(--t3);font-weight:var(--b);margin:24px 4px 8px;display:flex;align-items:center;gap:8px}
+.sect .more{margin:-12px -8px -12px auto;padding:12px 8px;font-size:var(--t4);color:var(--pri);font-weight:var(--b)}
+.tap{width:100%;text-align:left}
+/* status colours */
+.s-am{--c:var(--am);--cs:var(--am-s);--cm:var(--am-m)}.s-pm{--c:var(--pm);--cs:var(--pm-s);--cm:var(--pm-m)}.s-off{--c:var(--off);--cs:var(--off-s);--cm:var(--off-m)}
+.s-sick{--c:var(--sick);--cs:var(--sick-s);--cm:var(--sick-m)}.s-pers{--c:var(--pers);--cs:var(--pers-s);--cm:var(--pers-m)}.s-vac{--c:var(--vac);--cs:var(--vac-s);--cm:var(--vac-m)}
+.s-hol{--c:var(--hol);--cs:var(--hol-s);--cm:var(--hol-m)}.s-swap{--c:var(--swap);--cs:var(--swap-s);--cm:var(--swap-m)}.s-bday{--c:var(--bday);--cs:var(--bday-s);--cm:var(--bday-m)}
+.s-sp{--c:var(--sp);--cs:var(--sp-s);--cm:var(--sp-m)}.s-none{--c:var(--muted);--cs:var(--soft)}.s-doc{--c:var(--doc);--cs:var(--doc-s)}.s-docx{--c:var(--bad);--cs:var(--bad-soft)}
+.st{display:inline-flex;align-items:center;gap:4px;border-radius:var(--rf);padding:4px 12px;font-size:var(--t4);line-height:1.4;font-weight:var(--b);white-space:nowrap;background:var(--cs);color:var(--c)}
+/* hero: today's shift with a drawn sky */
+.hero{border-radius:var(--r3);color:#fff;position:relative;overflow:hidden;box-shadow:var(--sh2);background:linear-gradient(150deg,var(--h1),var(--h2));margin-bottom:12px}
+.hero.h-am{background:linear-gradient(100deg,#1b57c4 20%,#2f7be0 60%,#5fb2f5)}
+.hero.h-pm{background:linear-gradient(180deg,#23104f,#5a1f73 45%,#b53f5c 78%,#e8743b)}
+.hero .scene{position:absolute;inset:0;width:100%;height:100%}
+.hero .txt{position:relative;padding:20px 20px 0;min-height:164px;display:block;width:100%;text-align:left}
+.hero .lbl{font-size:var(--t4)}
+.hero .big{font-size:var(--t1);line-height:1.25;font-weight:var(--b);max-width:72%}
+.hero .time{font-size:var(--t2);line-height:1.4;font-variant-numeric:tabular-nums}
+.hero .tag{display:inline-flex;gap:8px;align-items:center;margin-top:8px;background:#fff;color:#1b1e4b;padding:4px 12px;border-radius:var(--rf);font-size:var(--t4);font-weight:var(--b)}
+.hero .tmr{position:relative;display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:8px 16px 8px 20px;text-align:left;background:rgba(8,10,40,.42);font-size:var(--t4)}
+.hero .tmr b{font-size:var(--t3)}
+/* week strip */
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:8px}
+.wd{border-radius:var(--r2);padding:8px 0;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative}
+.wd .d1{font-size:var(--t4);line-height:1.2;color:var(--muted)}
+.wd .d2{font-size:var(--t3);font-weight:var(--b);line-height:1.2}
+.wd .d3{font-size:var(--tc);line-height:20px;font-weight:var(--b);border-radius:var(--r1);width:calc(100% - 4px);overflow:hidden;white-space:nowrap;background:var(--cs);color:var(--c)}
+.wd.today{background:var(--pri-soft)}.wd.today .d1,.wd.today .d2{color:var(--pri)}
+.wd .dc{color:var(--doc);height:12px}.wd .dc .ic{width:12px;height:12px;display:block;stroke-width:2.4}
+/* rows */
+.row,.it{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);width:100%}
+.row:first-child,.it:first-child{border-top:0}
+.rows{padding-top:4px;padding-bottom:4px}
+.nm,.d{font-weight:var(--b);line-height:1.4}
+.why{font-size:var(--t4);color:var(--muted);line-height:1.4}
+.chev{color:var(--muted);display:grid;flex:none}
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:var(--r2);font-weight:var(--b);background:var(--soft);color:var(--ink);transition:transform .12s;white-space:nowrap}
+.btn:active,.icobtn:active,.wd:active,.ty:active{transform:scale(.97)}
+.btn.pri{background:var(--pri);color:var(--pri-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.btn.bad{background:var(--bad-soft);color:var(--bad)}
+.btn.full{width:100%}
+.btn.sm{min-height:44px;padding:0 16px;font-size:var(--t4)}
+.btn:disabled{opacity:.45;cursor:default;transform:none}
+.stack{display:grid;gap:8px;margin-top:16px}
+/* tab bar with the main action in the middle (thumb zone) */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--card);box-shadow:0 -4px 20px rgba(var(--tint),.1);padding-bottom:var(--safe-b)}
+.tabs .in{max-width:520px;margin:0 auto;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:0 4px}
+.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:64px;padding-bottom:8px;color:var(--muted);font-size:var(--t4);line-height:1.2;white-space:nowrap}
+.tabs button.on{color:var(--pri);font-weight:var(--b)}
+.tabs .ic{width:24px;height:24px}
+.tabs .add{color:var(--pri);font-weight:var(--b)}
+.tabs .add span{width:56px;height:56px;margin-top:-28px;border-radius:50%;background:var(--pri);color:var(--pri-ink);display:grid;place-items:center;box-shadow:var(--sh2),0 0 0 4px var(--card);flex:none;transition:transform .12s}
+.tabs .add:active span{transform:scale(.94)}
+/* calendar */
+.calhd{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.calhd .m{font-size:var(--t2);font-weight:var(--b);flex:1;text-align:center;line-height:1.3}
+.calhd .icobtn{box-shadow:none;background:var(--soft)}
+.seg{display:flex;background:var(--soft);border-radius:var(--r2);padding:4px;gap:4px}
+.seg button{flex:1;min-height:44px;border-radius:12px;font-size:var(--t4);color:var(--muted);padding:0 12px;white-space:nowrap}
+.seg button.on{background:var(--card);color:var(--ink);font-weight:var(--b);box-shadow:var(--sh)}
+.calbox{padding:12px 8px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;touch-action:pan-y}
+.cal .dw{text-align:center;font-size:var(--t4);color:var(--muted);line-height:24px}
+.cal .dw.we{color:var(--bad)}
+.cd{min-height:60px;border-radius:12px;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;background:var(--cs,transparent);color:var(--c,var(--ink))}
+.cd .n{font-size:var(--t3);font-weight:var(--b);line-height:24px;min-width:24px;border-radius:var(--rf);color:var(--ink)}
+.cd .lab{font-size:var(--tc);line-height:16px;font-weight:var(--b);width:100%;text-align:center;white-space:nowrap;overflow:hidden}
+.cd.out{opacity:.35}.cd.past{opacity:.55}.cd.out.past{opacity:.3}
+.cd.today .n{background:var(--pri);color:var(--pri-ink)}
+.cd.sel{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--pri);z-index:1}
+.cd .dots{display:flex;gap:4px;justify-content:center;height:4px;margin-top:-4px}
+.cd .dots i{width:4px;height:4px;border-radius:50%}
+.cd .warn{position:absolute;top:0;right:0;color:var(--bad)}.cd .warn .ic{width:12px;height:12px;display:block;stroke-width:3}
+.cd .docm{position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--doc);box-shadow:0 0 0 2px var(--cs,var(--card))}
+/* team view: full nicknames, one size for all, your own name = filled tag */
+.cal.team{gap:4px 2px}
+.cal.team .cd{background:var(--bg)}
+.cd .ppl{display:flex;flex-direction:column;gap:2px;width:100%;padding:0 1px}
+.cd .pp{font-size:var(--ppfs,11px);font-weight:var(--w);border-radius:4px;line-height:18px;text-align:center;white-space:nowrap;background:var(--cs);color:var(--c)}
+.cd .pp i{font-style:normal;display:inline-block;transform-origin:center}
+.cd .pp.me,.legend i.me-key{background:var(--cm,var(--line));color:var(--deep);font-weight:var(--b)}
+:root{--deep:#14173a}:root[data-mode=dark]{--deep:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:12px 8px 0;font-size:var(--t4);color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend i{width:12px;height:12px;border-radius:4px;background:var(--cs);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent)}
+.legend i.fill{background:var(--c)}.legend i.r{border-radius:50%;width:8px;height:8px}
+/* alerts */
+.alert{border-radius:var(--r2);padding:12px 16px;font-size:var(--t4);margin:8px 0;line-height:1.5;display:flex;gap:8px;align-items:flex-start}
+.alert .ic{margin-top:0}
+.alert.bad{background:var(--bad-soft);color:var(--bad)}.alert.warn{background:var(--warn-soft);color:var(--warn)}
+.alert.ok{background:var(--ok-soft);color:var(--ok)}.alert.info{background:var(--soft);color:var(--muted)}
+.note{background:var(--soft);border-radius:var(--r2);padding:12px 16px;font-size:var(--t4);color:var(--muted);margin-top:8px}
+/* leave */
+.ppick{display:grid;gap:8px;margin:0 0 12px}
+.ppick button,.opt{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 8px;border-radius:var(--r2);background:var(--card);box-shadow:var(--sh);white-space:nowrap}
+.ppick button.on,.opt.on{box-shadow:0 0 0 2px var(--pri);background:var(--pri-soft);color:var(--pri);font-weight:var(--b)}
+.total{display:flex;align-items:center;gap:16px}
+.total .num{font-size:var(--t1);line-height:1;font-weight:var(--b);color:var(--pri)}
+.ring{width:96px;height:96px;flex:none;position:relative;display:grid;place-items:center}
+.ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:8;stroke:var(--pri-soft)}.ring circle+circle{stroke:var(--pri);stroke-linecap:round}
+.ent{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 0;border-top:1px solid var(--line)}
+.ent:first-child{border-top:0}
+.ent .v{font-size:var(--t2);font-weight:var(--b);text-align:right;white-space:nowrap;line-height:1.2}
+.ent .v small{font-size:var(--t4);color:var(--muted);font-weight:var(--w)}
+.xbtn{width:44px;height:44px;border-radius:var(--r2);color:var(--muted);display:grid;place-items:center;flex:none;margin-right:-8px}
+.xbtn.red{color:var(--bad);background:var(--bad-soft);margin:0}
+.xbtn svg{width:20px;height:20px}
+/* full screens */
+.ov{position:fixed;inset:0;z-index:60;background:var(--bg);overflow-y:auto;overscroll-behavior:contain}
+.ov.new{animation:ovin .24s ease-out}
+.ov .ppick{padding-top:4px}
+.ov .in{max-width:520px;margin:0 auto;padding:var(--safe-t) 16px calc(112px + var(--safe-b))}
+@keyframes ovin{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
+.ovhd{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:12px;padding:12px 0}
+.ovhd h1{font-size:var(--t2);line-height:1.3;margin:0;flex:1}
+.ovhd h1 div{font-weight:var(--w)}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:65;background:var(--card);padding:12px 16px calc(12px + var(--safe-b));box-shadow:0 -4px 20px rgba(var(--tint),.1)}
+.bar .in2{max-width:488px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.bar .grow{line-height:1.4}.bar .btn.wide{flex:1}
+.scrim{position:fixed;inset:0;background:rgba(8,10,30,.5);z-index:80;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:81;max-height:88vh;overflow-y:auto;background:var(--card);border-radius:var(--r3) var(--r3) 0 0;padding:8px 20px calc(24px + var(--safe-b));animation:up .24s ease-out;max-width:520px;margin:0 auto}
+@keyframes up{from{transform:translateY(100%)}}
+.sheet .grab{width:40px;height:4px;border-radius:var(--rf);background:var(--line);margin:4px auto 16px}
+.sheet h3{font-size:var(--t2);line-height:1.3;margin:0}
+/* booking */
+.step{font-weight:var(--b);margin:16px 4px 8px}
+.types{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ty{border-radius:var(--r2);background:var(--card);box-shadow:var(--sh);padding:8px;text-align:left;display:flex;align-items:center;gap:8px;min-height:56px}
+.ty .a{font-weight:var(--b);line-height:1.3}.ty .b{font-size:var(--t4);color:var(--muted);line-height:1.3}
+.ty:disabled{opacity:.45;box-shadow:none;background:var(--soft)}
+.ty.one{width:100%;padding:12px 16px;box-shadow:0 0 0 2px var(--c);gap:12px}
+.ty.one .chg1{color:var(--pri);font-size:var(--t4);font-weight:var(--b)}
+.cd.pick{background:var(--ok);--c:#fff}.cd.cx{background:var(--bad);--c:#fff}.cd.pick.adv{background:var(--warn)}
+.cd.pick .n,.cd.cx .n{color:inherit;background:none}
+:root[data-mode=dark] :is(.cd.pick,.cd.cx){--c:#10122a}
+.cd.no .lab{opacity:.8}
+.tog{width:52px;height:32px;border-radius:var(--rf);background:var(--line);position:relative;flex:none;transition:background .2s}
+.tog::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform .2s}
+.tog.on{background:var(--ok)}.tog.on::after{transform:translateX(20px)}
+.chgs>div{padding:12px 0;border-top:1px solid var(--line)}.chgs>div:first-child{border-top:0}
+.chg{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:8px;font-size:var(--t4)}
+.chg .grow{font-weight:var(--b)}
+.chg .ic{color:var(--muted)}
+.fld{margin:16px 0}
+.fld label{display:block;font-weight:var(--b);margin-bottom:8px}
+input[type=text],input[type=date],input[type=password],input[type=tel],select{width:100%;min-height:48px;border-radius:var(--r2);border:1px solid var(--line);background:var(--card);padding:0 16px;font-size:var(--t3)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.two input[type=date]{padding:0 12px}
+.opts{display:grid;gap:8px}
+/* menu */
+.menu{background:var(--card);border-radius:var(--r3);box-shadow:var(--sh);overflow:hidden;padding:0 16px;margin-bottom:12px}
+.menu button{display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;min-height:64px;text-align:left;border-top:1px solid var(--line)}
+.menu button:first-child{border-top:0}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}
+.modes button{border-radius:var(--r2);padding:12px 4px;display:grid;justify-items:center;gap:8px;background:var(--soft);font-size:var(--t4)}
+.modes button.on{box-shadow:0 0 0 2px var(--pri);font-weight:var(--b)}
+.mk{width:56px;height:72px;border-radius:12px;border:1px solid var(--line);display:grid;align-content:start;gap:4px;padding:8px;background:#fff;--x:#d9dbe8}
+.mk.dark{background:#0f0f0f;--x:#3a3a3a}.mk.auto{background:linear-gradient(105deg,#fff 50%,#0f0f0f 50%);--x:#8d8f9c}
+.mk i{height:8px;border-radius:4px;background:var(--x)}.mk i:first-child{height:20px;background:linear-gradient(135deg,#2a35b8,#6a45dc)}
+/* login */
+.login{min-height:100dvh;display:flex;flex-direction:column}
+.lghero{position:relative;overflow:hidden;color:#fff;background:linear-gradient(150deg,var(--h1),var(--h2));padding:calc(48px + var(--safe-t)) 24px 72px;min-height:300px}
+.lghero .scene{position:absolute;inset:0;width:100%;height:100%}
+.lghero h1{position:relative;font-size:var(--t1);line-height:1.25;margin:0}
+.lghero p{position:relative;margin:4px 0 0}
+.lgbox{position:relative;flex:1;background:var(--bg);border-radius:var(--r3) var(--r3) 0 0;margin-top:-32px;padding:24px 16px calc(24px + var(--safe-b))}
+.lgbox h2{font-size:var(--t2);margin:0 0 16px;text-align:center}
+.who{display:grid;gap:12px}
+.who button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px;border-radius:var(--r3);background:var(--card);box-shadow:var(--sh);font-weight:var(--b)}
+.pinpg{padding:calc(12px + var(--safe-t)) 16px calc(24px + var(--safe-b));display:flex;flex-direction:column;min-height:calc(100dvh - 53px)}
+.pinpg .me{text-align:center;display:grid;justify-items:center;gap:8px;margin-top:auto}
+.pinpg h1{font-size:var(--t2);margin:0}
+.dots6{display:flex;gap:16px;justify-content:center;margin:24px 0 8px}
+.dots6 i{width:16px;height:16px;border-radius:50%;background:var(--line);transition:transform .12s}
+.dots6 i.f{background:var(--pri);transform:scale(1.15)}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-12px)}40%,80%{transform:translateX(12px)}}
+.perr{min-height:48px;text-align:center;color:var(--bad);font-size:var(--t4)}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:288px;margin:0 auto auto;width:100%}
+.keys button{height:clamp(48px,8.4vh,64px);border-radius:var(--r3);background:var(--card);box-shadow:var(--sh);font-size:var(--t2);font-weight:var(--b)}
+.keys button.fn{background:transparent;box-shadow:none;font-size:var(--t3);color:var(--muted);display:grid;place-items:center}
+.keys button:active{transform:scale(.95);background:var(--pri-soft)}
+/* toast / done / misc */
+.toast{position:fixed;left:16px;right:16px;bottom:calc(104px + var(--safe-b));z-index:99;max-width:488px;margin:0 auto;background:#1d2036;color:#fff;border-radius:var(--r2);padding:12px 16px;line-height:1.5;box-shadow:0 8px 32px rgba(0,0,0,.28);animation:tin .24s ease-out}
+.toast.bad{background:#9f2a18}
+/* saving label: small, always the same place, tap = what is still on its way */
+.svp{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + var(--safe-t,0px));z-index:98;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;background:var(--card);color:var(--ink);box-shadow:var(--sh2),0 0 0 1px var(--line);font-size:var(--t4);font-weight:var(--b);white-space:nowrap;animation:fade .2s}
+.svp .spin{width:16px;height:16px;border-width:2px;margin:0}
+.svp .ic{width:18px;height:18px}
+.svp.ok .ic{color:var(--ok)}.svp.wait .ic{color:var(--pm)}.svp.bad{background:#9f2a18;color:#fff;box-shadow:var(--sh2)}
+.wide .svp{top:auto;bottom:4px;min-height:36px}.wide .svon .toast{bottom:56px}
+@keyframes tin{from{transform:translateY(16px);opacity:0}}
+.done{text-align:center;padding:88px 0 16px}
+.done h2{font-size:var(--t2);margin:0 0 4px}
+.done .ck{width:96px;height:96px;border-radius:50%;background:var(--ok);color:var(--card);display:grid;place-items:center;margin:0 auto 32px;position:relative;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+.done .ck>.ic{width:48px;height:48px;stroke-width:3}
+.done .ck i{position:absolute;left:44px;top:44px;width:8px;height:8px;border-radius:50%;background:var(--sc);transform:rotate(var(--a)) translateY(-68px);animation:spark .7s ease-out}
+@keyframes spark{from{transform:rotate(var(--a)) translateY(-24px) scale(0)}60%{transform:rotate(var(--a)) translateY(-80px) scale(1.5)}}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+.empty{color:var(--muted);text-align:center;padding:24px 0;display:grid;justify-items:center;gap:8px}
+.empty .kic{width:56px;height:56px}
+.spin{width:32px;height:32px;border:4px solid var(--line);border-top-color:var(--pri);border-radius:50%;animation:sp .8s linear infinite;margin:40px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* ============ computer screens (html.wide, from 1100px) ============
+   menu on the left · month in the middle · one panel on the right for the chosen day / booking / swapping
+   full screens of the phone (PIN, log, picture...) become a dialog in the middle */
+.wide #app{max-width:none;margin:0}
+.wide body{--t1:28px}
+.wide *{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.dk{display:grid;grid-template-columns:216px minmax(0,1fr) 368px;height:100vh;overflow:hidden}
+.dk.two{grid-template-columns:216px minmax(0,1fr)}
+.sb{background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 12px 12px;overflow-y:auto}
+.sb .brand{display:flex;align-items:center;gap:12px;padding:0 8px 16px;font-weight:var(--b);font-size:var(--t3)}
+.sb .brand img{width:32px;height:32px;border-radius:var(--r1)}
+.sb .cap{font-size:var(--t4);color:var(--muted);padding:16px 12px 4px}
+.sb .nv{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border-radius:12px;text-align:left;color:var(--ink);white-space:nowrap}
+.sb .nv .ic{color:var(--muted)}
+.sb .nv:hover{background:var(--soft)}
+.sb .nv.on{background:var(--pri-soft);color:var(--pri);font-weight:var(--b)}.sb .nv.on .ic{color:inherit}
+.sb .foot{margin-top:auto;padding-top:12px}
+.sb .upd{font-size:var(--t4);color:var(--muted)}
+.mn{overflow-y:auto;padding:12px 20px 12px;display:flex;flex-direction:column}
+.pn{background:var(--card);border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+.pn .body{flex:1;overflow-y:auto;padding:16px 20px 20px}
+.pn .foot{border-top:1px solid var(--line);padding:12px 20px;display:flex;align-items:center;gap:12px}
+.pn .foot .btn{flex:1}
+.pn h3{font-size:var(--t2);line-height:1.3;margin:0}
+.pn .card{box-shadow:none;border:1px solid var(--line);border-radius:var(--r2);padding:4px 16px;margin-bottom:0}
+.pn .sect{margin:20px 0 8px}
+.pn .fld{margin:12px 0}
+.pn .ovhd{position:static;background:none;padding:0 0 12px;flex-direction:row-reverse}
+.pn .ovhd .icobtn{box-shadow:none;background:var(--soft)}
+.pn .opt,.pn .ppick button,.pn .ty{box-shadow:0 0 0 1px var(--line)}
+.pn .opt.on,.pn .ppick button.on,.pn .ty.on{box-shadow:0 0 0 2px var(--pri);background:var(--pri-soft)}
+.pn .ty{min-height:52px;padding:4px 8px}.pn .ty:disabled{box-shadow:none}
+.pn .ty .kic{width:32px;height:32px;border-radius:var(--r1)}
+.pn .up{flex-direction:column;gap:2px;padding:6px 2px;font-size:var(--t4);line-height:1.3}
+.pn .ty.one{padding:8px 12px;box-shadow:0 0 0 2px var(--c)}
+.pn .step{margin:16px 0 8px}
+.pn .done{padding:24px 0 16px}
+.pn .old{opacity:.45}
+.pn .spin{margin:16px auto}
+.quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.quick button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:12px;background:var(--soft);font-size:var(--t4);text-align:left;line-height:1.3}
+.quick button .ic{color:var(--pri)}
+.quick button:hover{background:var(--pri-soft)}
+/* top line of a page */
+.top{display:flex;align-items:center;gap:12px;margin-bottom:8px;min-height:48px}
+.top h1{font-size:var(--t2);margin:0;line-height:1.3;white-space:nowrap}
+.top .icobtn{box-shadow:none;border:1px solid var(--line)}
+.top .mname{font-size:var(--t2);font-weight:var(--b);min-width:176px;text-align:center;white-space:nowrap}
+.top .seg{margin-left:auto}
+.top .seg button{min-width:88px;min-height:40px}
+.wide .btn.pri:hover:not(:disabled){filter:brightness(1.08)}
+/* month */
+.mg{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(84px,auto);grid-template-rows:24px;gap:4px}
+.mg .dw{text-align:center;font-size:var(--t4);color:var(--muted);line-height:24px}
+.mg .dw.we{color:var(--bad)}
+.mc{background:var(--card);border-radius:10px;padding:4px;text-align:left;display:flex;flex-direction:column;gap:2px;position:relative;box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.mc:hover:not(:disabled,.pk,.cx,.sel,.fresh){box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--pri) 45%,var(--line))}
+.mc .h{display:flex;align-items:center;gap:6px;height:24px;width:100%;flex:none}
+.mc .n{font-weight:var(--b);min-width:24px;line-height:24px;text-align:center;border-radius:var(--rf);flex:none}
+.mc .hn{font-size:12px;color:var(--bad);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.mc .warn{margin-left:auto;color:var(--bad);flex:none}.mc .warn .ic{width:16px;height:16px;display:block}
+.mc.today .n{background:var(--pri);color:var(--pri-ink)}
+.mc.sel{box-shadow:inset 0 0 0 2px var(--pri)}
+.mc.out{opacity:.4}.mc.past:not(.sel){opacity:.72}.mc.out.past{opacity:.35}
+.gb{display:flex;flex-wrap:wrap;column-gap:6px;border-radius:6px;padding:0 6px;font-size:13px;line-height:19px;background:var(--cs);color:var(--c);width:100%}
+.gb b{font-weight:var(--b)}
+.gb span{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
+.gb .me{font-weight:var(--b);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}
+.gb .ic{width:13px;height:13px;stroke-width:2.4}
+.gb.s-off{background:none}
+.mc.mine{background:var(--cs,var(--card))}
+.mc .big{font-size:var(--t3);font-weight:var(--b);color:var(--c);line-height:1.3;padding:0 4px}
+.mc .tiny{font-size:12px;color:var(--c);padding:0 4px;line-height:1.4}
+/* choosing days */
+.mc.pk{box-shadow:inset 0 0 0 3px var(--ok);background:var(--ok-soft)}
+.mc.pk.adv{box-shadow:inset 0 0 0 3px var(--warn);background:var(--warn-soft)}
+.mc.cx{box-shadow:inset 0 0 0 3px var(--bad);background:var(--bad-soft)}
+.mc.fresh{box-shadow:inset 0 0 0 3px var(--ok)}
+.mc .tagx{margin-left:auto;font-size:12px;line-height:20px;font-weight:var(--b);border-radius:var(--rf);padding:0 8px;background:var(--ok);color:var(--card);white-space:nowrap;flex:none}
+.mc.adv .tagx{background:var(--warn)}.mc.cx .tagx{background:var(--bad)}
+.mg.choose .mc.no{cursor:not-allowed}
+.mg.choose .mc.no .gb{opacity:.55}
+.legend.dl{margin:8px 4px 0}
+.tip{display:flex;align-items:center;gap:8px;background:var(--pri-soft);color:var(--pri);border-radius:12px;padding:8px 16px;font-size:var(--t4);font-weight:var(--b);flex:1;min-height:40px;line-height:1.4}
+/* tables */
+.tbx{overflow-x:auto}
+table.tb{border-collapse:collapse;width:100%;font-size:var(--t4)}
+.tb th{font-weight:var(--w);color:var(--muted);text-align:center;padding:8px;white-space:nowrap}
+.tb td{border-top:1px solid var(--line);padding:8px;text-align:center;font-variant-numeric:tabular-nums}
+.tb th:first-child,.tb td:first-child{text-align:left}
+.tb td .av{vertical-align:middle;margin-right:8px}
+.tb td b{font-size:var(--t3)}.tb .z{color:var(--muted)}
+.tb tr.go{cursor:pointer}.tb tr.go:hover td{background:var(--soft)}
+.tb tr.on td{background:var(--pri-soft)}
+.tb input{min-height:44px}
+.cols3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.cols3 .sect{margin-top:8px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.pills button{min-height:44px;padding:4px 16px;border-radius:12px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-size:var(--t4);line-height:1.4;text-align:left}
+.pills button b{display:block}
+.pills button.on{background:var(--pri-soft);box-shadow:inset 0 0 0 2px var(--pri);color:var(--pri)}
+.hrt{border-collapse:separate;border-spacing:2px;font-size:12px;width:100%}
+.hrt th{font-weight:var(--w);color:var(--muted);line-height:1.3;padding:2px 0;text-align:center}
+.hrt th.sun{color:var(--bad)}.hrt th.mon{background:var(--soft);border-radius:4px;color:var(--ink)}
+.hrt td{text-align:center;padding:0}.hrt td.who{text-align:left;white-space:nowrap;font-size:var(--t4);padding-right:8px;font-weight:var(--b)}
+.hrt .outd{opacity:.35}.hrt td.rem{text-align:left;font-size:var(--t4);min-width:80px}
+.hc{display:block;border-radius:4px;line-height:24px;font-size:11px;font-weight:var(--b);background:#e4dfec;color:#202124;min-width:22px}
+.hc-A{background:#c6e0b4}.hc-B{background:#f4b084}.hc-X{background:#d90000;color:#fff}.hc-H{background:#2468a6;color:#fff}.hc-AL{background:#66ffff}.hc-CL{background:#cccc00}
+.hc-CLP{background:#00cc66}.hc-HBD{background:#806000;color:#fff}.hc-CH{background:#ffc7ce;color:#9c0006}.hc-SH{background:#c9f0dc}
+.legend .hc{min-width:32px;text-align:center;padding:0 4px}
+.nmgrid{display:grid;grid-template-columns:96px repeat(3,minmax(0,1fr));gap:8px 12px;align-items:center}
+/* dialogs */
+.dlg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:81;width:min(560px,92vw);max-height:88vh;display:flex;flex-direction:column;background:var(--bg);border-radius:var(--r3);overflow:hidden;box-shadow:var(--sh2)}
+.dlg .ov{position:static;animation:none;background:none;flex:1;min-height:0}
+.dlg .ov .in{max-width:none;padding:4px 20px 20px}
+.dlg .ovhd{flex-direction:row-reverse}
+.dlg .bar{position:static;padding:12px 20px}.dlg .bar .in2{max-width:none}
+.wide .sheet{left:50%;right:auto;top:50%;bottom:auto;transform:translate(-50%,-50%);width:440px;border-radius:var(--r3);padding:24px;animation:fade .2s;max-height:88vh}
+.wide .sheet .grab{display:none}
+.wide .toast{left:50%;right:auto;transform:translateX(-50%);bottom:32px;max-width:560px;width:max-content;animation:fade .2s}
+/* sign-in */
+.wide .login{flex-direction:row}
+.wide .demo+.login{min-height:calc(100vh - 53px)}
+.wide .lghero{flex:1;padding:64px;display:flex;flex-direction:column;justify-content:center}
+.wide .lghero .scene{opacity:.9}
+.wide .lgbox{flex:0 0 480px;margin:0;border-radius:0;padding:40px;display:flex;flex-direction:column;justify-content:center}
+.wide .pinpg{max-width:420px;margin:0 auto}
+@media (max-width:1320px){
+  .dk{grid-template-columns:76px minmax(0,1fr) 344px}.dk.two{grid-template-columns:76px minmax(0,1fr)}
+  .sb{padding:16px 8px 12px}.sb .brand{justify-content:center;padding:0 0 12px}.sb .brand span,.sb .cap,.sb .upd span{display:none}
+  .sb .nv{flex-direction:column;justify-content:center;gap:2px;padding:6px 0;font-size:11px;min-height:52px;line-height:1.2}
+  .sb .grp{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
+  .mn{padding:16px}.top .mname{min-width:144px}.top .seg button{min-width:0}
+}
+</style>
+</head>
+<body>
+<div id="app"><div class="view"><div class="spin"></div></div></div>
+<div class="prog" id="prog"><i></i></div>
+<div id="ov"></div>
+<div id="sheet"></div>
+<div id="toast"></div>
+<div id="sv" aria-live="polite"></div>
+<script src="config.js"></script>
+<script src="engine.js"></script>
+<script>
+{
+/* ============================================================
+   ตารางกะทีม — mobile app (PWA)
+   talks to the Apps Script web app (Api.gs) · no API address in config.js = demo mode (demo.js runs the real rules on sample data)
+   ============================================================ */
+const CFG = window.APP_CONFIG || {};
+const DEMO = !CFG.api, TEST = !DEMO && !!CFG.test;         // TEST = works on a copy of the sheet, next to the real app on the same site
+const VERSION = '3.3.1';
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const jsq = v => esc(JSON.stringify(v));
+const LSP = DEMO ? 'itdemo_' : TEST ? 'ittest_' : 'it_';     // never shared: a waiting save of the copy must not reach the real sheet
+const LS = {
+  get(k) { try { return JSON.parse(localStorage.getItem(LSP + k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(LSP + k, JSON.stringify(v)); } catch (e) { /* storage full/blocked */ } },
+  del(k) { try { localStorage.removeItem(LSP + k); } catch (e) { /* blocked */ } },
+};
+
+// ---------- dates (day numbers = days since 1970-01-01, like the server) ----------
+const DOW = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+const DOWF = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+const MON = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+const MONS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const wd = n => (n + 4) % 7;
+const dt = n => new Date(n * 864e5);
+const yOf = n => dt(n).getUTCFullYear();
+const iso = n => dt(n).toISOString().slice(0, 10);
+const fromIso = s => s ? Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 864e5 : null;
+const dmyIn = t => { const m = String(t).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? Date.UTC(+m[3], m[2] - 1, +m[1]) / 864e5 : null; };
+const dShort = n => `${dt(n).getUTCDate()} ${MONS[dt(n).getUTCMonth()]}`;
+const dDay = n => `${DOW[wd(n)]} ${dShort(n)}`;
+const dLong = n => `${DOWF[wd(n)]} ${dt(n).getUTCDate()} ${MON[dt(n).getUTCMonth()]} ${yOf(n)}`;
+const monthStart = (y, m) => Date.UTC(y, m, 1) / 864e5;
+const mondayOf = n => n - (wd(n) + 6) % 7;
+
+// ---------- statuses ----------
+const SCLS = { 'เช้า': 's-am', 'บ่าย': 's-pm', 'หยุด': 's-off', 'ลาป่วย': 's-sick', 'ลากิจ': 's-pers', 'พักร้อน': 's-vac',
+  'หยุดนักขัตฤกษ์': 's-hol', 'สลับวันหยุด': 's-swap', 'หยุดชดเชย': 's-swap', 'วันเกิด': 's-bday', 'หยุดพิเศษ': 's-sp' };
+const SHORT = { 'หยุดนักขัตฤกษ์': 'นักขัตฯ', 'สลับวันหยุด': 'สลับหยุด', 'หยุดชดเชย': 'ชดเชย', 'หยุดพิเศษ': 'พิเศษ' };
+// very short words for calendar cells (~46px wide)
+const CSHORT = { 'ลาป่วย': 'ป่วย', 'ลากิจ': 'ลากิจ', 'พักร้อน': 'พักร้อน', 'หยุดนักขัตฤกษ์': 'นักขัต', 'สลับวันหยุด': 'สลับ', 'หยุดชดเชย': 'ชดเชย', 'วันเกิด': 'วันเกิด', 'หยุดพิเศษ': 'พิเศษ' };
+const NICE = { 'เช้า': 'กะเช้า', 'บ่าย': 'กะบ่าย', 'หยุด': 'วันหยุด' };
+const kindOf = s => s === 'เช้า' ? 'am' : s === 'บ่าย' ? 'pm' : s === 'หยุด' ? 'off' : (!s || s === '–') ? '' : 'leave';
+const chip = (s, full) => `<span class="st ${SCLS[s] || 's-none'}">${esc(full ? NICE[s] || s : SHORT[s] || s || '–')}</span>`;
+const PCOL = ['#4a63e0', '#b85500', '#0b7f88', '#d01884', '#7b5ea7', '#188038'];
+const KL = { // leave kinds: icon, label, colour class
+  vac: ['umbrella', 'พักร้อน', 's-vac'], hol: ['flag', 'นักขัตฤกษ์', 's-hol'], sp: ['star', 'วันหยุดพิเศษ', 's-sp'], bday: ['cake', 'วันเกิด', 's-bday'],
+  wo: ['bag', 'หยุดแทน', 's-swap'], sick: ['temp', 'ลาป่วย', 's-sick'], pers: ['user', 'ลากิจ', 's-pers'] };
+const COUNTED = ['vac', 'sp'];
+const KSHORT = { hol: 'นักขัต', bday: 'วันเกิด', wo: 'หยุดแทน', vac: 'พักร้อน', sp: 'พิเศษ', sick: 'ป่วย', pers: 'ลากิจ' };
+const KIND_OF_STATUS = { 'หยุดนักขัตฤกษ์': 'hol', 'วันเกิด': 'bday', 'พักร้อน': 'vac', 'สลับวันหยุด': 'wo', 'หยุดชดเชย': 'wo', 'หยุดพิเศษ': 'sp', 'ลาป่วย': 'sick', 'ลากิจ': 'pers' };
+
+// ---------- icons ----------
+const PATHS = { sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>', moon: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>', // one line-icon family, 24 × 24
+  home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  cal: '<rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 10h18M8 2.5v4M16 2.5v4"/>',
+  umbrella: '<path d="M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9zM12 12v6.5a2.5 2.5 0 0 0 5 0M12 2v1"/>',
+  more: '<circle cx="6" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>',
+  arrow: '<path d="M4 12h15M13 6l6 6-6 6"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  sync: '<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/>',
+  warn: '<path d="M12 4 2.8 19.5h18.4zM12 10v4M12 17v.1"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.1"/>',
+  doc: '<path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h5"/>', flag: '<path d="M5 21V4M5 4c5-2.5 8 2.5 14 0v10c-6 2.5-9-2.5-14 0"/>',
+  star: '<path d="m12 3 2.7 5.7 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3 1.2-6.2L3 9.5l6.3-.8z"/>',
+  cake: '<path d="M4 21v-8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8zM4 16c2.7 2 5.3-1.5 8 0s5.3 2 8 0M12 11V7M12 3.500v.5"/>',
+  bag: '<rect x="3" y="7.5" width="18" height="12.5" rx="2.5"/><path d="M8.5 7.500V5a1.5 1.5 0 0 1 1.5-1.500h4A1.5 1.5 0 0 1 15.5 5v2.500M3 13h18"/>',
+  temp: '<path d="M14 13.500V5a2 2 0 0 0-4 0v8.500a4.5 4.5 0 1 0 4 0zM12 9v8"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>',
+  swap: '<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>', calswap: '<rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M8 2.500v4M16 2.500v4M8 13h8M13.5 10.5 16 13l-2.5 2.5"/>',
+  calcheck: '<rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M8 2.500v4M16 2.500v4M8.5 13.500l2.5 2.5 4.5-5"/>',
+  key: '<circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3M16 7l3 3"/>', history: '<path d="M4 5v4h4M4.5 9A8.5 8.5 0 1 1 3.5 13M12 8v4.500l3 2"/>',
+  pencil: '<path d="M4 20l1-4.500L16.5 4l3.5 3.500L8.5 19zM14 6.500l3.5 3.5"/>', undo: '<path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-4"/>',
+  pc: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16v4"/>', phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/>',
+  camera: '<path d="M4 8h3.5L9 5.5h6L16.5 8H20a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>', image: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M4 18l5.5-5.5 3.5 3.5 3-3 4.5 4.5"/>', letter: '<circle cx="12" cy="12" r="9"/><path d="M8.5 16.5 12 7.5l3.5 9M9.7 13.5h4.6"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.500V7.500a4 4 0 0 1 8 0v3"/>',
+  out: '<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>', del: '<path d="M8 5h12v14H8l-5-7zM11.5 9.500l5 5M16.5 9.500l-5 5"/>', off: '<path d="M4 4l16 16M8.5 5.500A12 12 0 0 1 21 9.500M3 9.500l3-2M6.5 13.500a8 8 0 0 1 4-2M12 18v.1"/>' };
+const ic = (k, cls) => `<svg class="ic ${cls || ''}" viewBox="0 0 24 24" aria-hidden="true">${PATHS[k] || ''}</svg>`;
+const I = Object.fromEntries(Object.keys(PATHS).map(k => [k, ic(k)]));
+const kicon = k => { const x = KL[k] || ['umbrella', '', 's-none']; return `<span class="kic ${x[2]}">${ic(x[0])}</span>`; };
+const chev = `<span class="chev">${I.right}</span>`;
+const alertBox = (cls, html) => `<div class="alert ${cls}">${ic(cls === 'ok' ? 'check' : cls === 'info' ? 'info' : 'warn')}<div class="grow">${html}</div></div>`;
+// drawn sky behind the shift: morning sun over hills · sunset over the sea · beach on days off
+function scene(k, plain) {
+  const cloud = (x, y, s, o) => `<g fill="#fff" opacity="${o}" transform="translate(${x} ${y}) scale(${s})"><rect x="0" y="12" width="64" height="16" rx="8"/><circle cx="24" cy="13" r="12"/><circle cx="41" cy="15" r="9"/></g>`;
+  const sun = (x, y, r, c) => `<g fill="${c}"><circle cx="${x}" cy="${y}" r="${r * 2.1}" opacity=".12"/><circle cx="${x}" cy="${y}" r="${r * 1.5}" opacity=".2"/><circle cx="${x}" cy="${y}" r="${r}"/></g>`;
+  const art = {
+    am: `${plain ? '' : cloud(196, 22, .7, .28)}${sun(292, 92, 32, '#ffd35c')}${cloud(300, 100, .9, .9)}
+      <path d="M120 220c30-60 80-84 124-60 34 18 70 10 116-22v82z" fill="#fff" opacity=".16"/><path d="M0 220c70-52 150-44 210-22 52 18 104 4 150-22v44z" fill="#0b0f3c" opacity=".28"/>`,
+    pm: `<path d="M322 26a17 17 0 1 0 14 27 14 14 0 0 1-14-27z" fill="#ffe9c4"/><g fill="#fff" opacity=".85"><circle cx="206" cy="30" r="1.5"/><circle cx="262" cy="22" r="2"/><circle cx="236" cy="56" r="1.5"/><circle cx="292" cy="64" r="1.5"/></g>
+      ${sun(262, 142, 34, '#ffb35c')}<path d="M0 146h360v74H0z" fill="#1c0d42"/><g stroke="#ffb35c" stroke-width="4" stroke-linecap="round"><path d="M236 153h52"/><path d="M246 162h34" opacity=".7"/></g>
+      <path d="M296 146V96h18v50zM318 146V78h20v68zM342 146v-40h18v40z" fill="#1c0d42"/><g fill="#ffd98a"><path d="M301 104h3v4h-3zM307 104h3v4h-3zM301 116h3v4h-3zM323 88h4v4h-4zM330 98h4v4h-4zM323 110h4v4h-4zM330 122h4v4h-4zM348 114h4v4h-4zM348 128h4v4h-4z"/></g>`,
+    off: `${sun(214, 48, 16, '#ffd35c')}<path d="M0 146h360v74H0z" fill="#0b2f66" opacity=".35"/><path d="M130 220c30-66 120-78 230-66v66z" fill="#f4d59a"/><path d="M190 220c40-40 100-50 170-44v44z" fill="#e3b76f" opacity=".55"/>
+      <path d="M284 76l14 92" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M228 92c4-38 38-56 62-50 24 4 46 26 48 42-34-14-74-10-110 8z" fill="#ff7d6b"/><path d="M262 78c0-20 12-34 28-36 14 8 22 20 24 36-18-3-34-3-52 0z" fill="#fff"/>
+      <path d="M236 170l44-6 26-18" stroke="#1a2a6b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
+    none: `${cloud(220, 40, 1.3, .28)}${cloud(280, 96, 1, .18)}`,
+  };
+  return `<svg class="scene" viewBox="0 0 360 220" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">${art[k] || art.none}</svg>`;
+}
+const shiftTime = s => { const T = times(), kd = kindOf(s); return kd === 'am' ? T.am : kd === 'pm' ? T.pm : ''; };
+
+// ---------- state ----------
+const ST = {
+  token: LS.get('token'), me: LS.get('me'), admin: !!LS.get('admin'),
+  screen: 'boot', tab: 'home', D: null, byDay: {}, at: null, stale: false,
+  cal: { y: 0, m: 0, mode: 'me', sel: null }, lv: { who: null, y: 0 }, lvCache: {},
+  login: { who: null, pin: '', err: '', people: null, busy: false },
+  photos: LS.get('photos') || {}, photoBusy: false,
+  ov: [], sheet: null, busy: 0, hist: new Set(),
+  base: null, q: [], fails: LS.get('fails') || [], sending: null, waiting: '', seq: 0, ver: 0, skew: LS.get('skew') || 0, sim: '',
+};
+
+// ---------- server calls ----------
+let demoReady = null;
+function demoServer() {
+  if (window.DemoServer) return Promise.resolve(window.DemoServer);
+  if (!demoReady) demoReady = new Promise((ok, bad) => {
+    const s = document.createElement('script');
+    s.src = 'demo.js'; s.onload = () => ok(window.DemoServer); s.onerror = () => bad(new Error('โหลดข้อมูลตัวอย่างไม่ได้'));
+    document.head.appendChild(s);
+  });
+  return demoReady;
+}
+function busy(d) { ST.busy = Math.max(0, ST.busy + d); $('#prog').classList.toggle('on', ST.busy > 0); }
+// one question to the server · extra = { rid, expect } of a background save
+async function call(fn, args, extra) {
+  const tk = ST.token;
+  let j;
+  try {
+    if (DEMO) {
+      const srv = await demoServer(), save = fn.startsWith('submit') && args[1] === true, q = Object.assign({ fn, token: tk, args }, extra);
+      // sample data answers at once: wait about as long as the real sheet needs (window.SIM_MS: tests)
+      await new Promise(r => setTimeout(r, ST.sim === 'off' ? 600 : save ? (window.SIM_MS == null ? 3500 : window.SIM_MS) : 180));
+      if (ST.sim === 'off') throw Object.assign(new Error('ต่ออินเทอร์เน็ตไม่ได้ — ลองใหม่อีกครั้ง'), { code: 'net' });
+      if (save && ST.sim === 'taken') { ST.sim = ''; srv.clash(q); }
+      j = srv.call(q);
+    } else {
+      const stop = new AbortController(), t = setTimeout(() => stop.abort(), 75000);
+      let res;
+      try {
+        res = await fetch(CFG.api, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: stop.signal,
+          keepalive: !!extra, body: JSON.stringify(Object.assign({ fn, token: tk, args }, extra)) });      // keepalive: goes on when the page is closed
+      } catch (e) { clearTimeout(t); throw Object.assign(new Error('ต่ออินเทอร์เน็ตไม่ได้ — ลองใหม่อีกครั้ง'), { code: 'net' }); }
+      try { j = await res.json(); } catch (e) { throw Object.assign(new Error('เซิร์ฟเวอร์ตอบกลับไม่ถูกต้อง — ลองใหม่อีกครั้ง'), { code: 'net' }); } finally { clearTimeout(t); }
+    }
+    if (!j.ok) throw Object.assign(new Error(j.error || 'เกิดข้อผิดพลาด'), { code: j.code || '' });
+    return j.data;
+  } catch (e) {
+    if (e.code === 'auth' && fn !== 'logout' && tk === ST.token) signOut(e.message);   // not for answers that belong to an earlier sign-in
+    throw e;
+  }
+}
+async function api(fn, ...args) {
+  if (hereCan(fn, args)) { const x = tryHere(ST.D, fn, args); if (x) return x.res; }
+  const save = fn.startsWith('submit') && args[1] === true;
+  busy(1); if (save) ST.saving = true;
+  try { return await call(fn, args); } finally { busy(-1); if (save) ST.saving = false; }
+}
+
+// ---------- ⚡ calculate on the device ----------
+// engine.js holds the same rules as the Google script. Same version on both sides -> checks and saves are worked out here at once;
+// any other version (or no engine.js) -> everything is asked from the server as before
+const RULES = window.ShiftRules;
+const here = D => !!(RULES && D && D.raw && D.rv === RULES.v && !ST.noHere);
+const clock = () => Date.now() + ST.skew;                 // the server's clock, also when this device's clock is wrong
+const runHere = (D, fn, args) => RULES.run(D, { name: ST.me, admin: ST.admin }, clock(), fn, args);
+// an error of the rules ("not on duty that day") goes on to the screen · a crash of the engine -> null, the server is asked from now on
+function tryHere(D, fn, args) {
+  try { return runHere(D, fn, args); } catch (e) {
+    if (!/^(Type|Reference|Range|Syntax)Error$/.test(e.name)) throw e;
+    console.error(e); ST.noHere = true; return null;
+  }
+}
+function hereCan(fn, args) {
+  if (!here(ST.D)) return false;
+  if (fn === 'submitBatch' || fn === 'submitChange') return args[1] !== true;     // saving: saveHere()
+  if (fn === 'getLeaveData') return true;
+  if (fn !== 'getHistory') return false;
+  const D = ST.D, old = D.raw.arch.rows, first = old.length ? old[0][0] : D.days.length ? D.days[0][0] : null;
+  return first != null && (fromIso(args[0]) >= first || D.histFirst == null || D.histFirst >= first);
+}
+
+// ---------- ⚡ save in the background ----------
+// ST.base = the last data confirmed by the server · ST.q = saves on their way, oldest first · what is shown = base + q
+// each save is also kept in the phone's storage until the server confirmed it, so closing the app or losing the connection doesn't lose it
+const qKey = it => 'q:' + it.rid;
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+const keepOf = (o, ks) => JSON.parse(JSON.stringify(Object.fromEntries(ks.map(k => [k, o[k]]))));
+const redoOf = o => keepOf(o, o.t === 'book' ? ['t', 'a', 'y', 'm', 'type', 'ref', 'adv', 'items', 'cover', 'reason', 'hrNote', 'direct'] : ['t', 'type', 'a', 'b', 'from', 'to', 'from2', 'status', 'reason', 'nx']);
+function titleOf(fn, q) {
+  if (fn === 'submitChange') return `${ACTS[q.type] ? ACTS[q.type].t : 'แก้กะ'} · ${q.a === '*' ? 'ทุกคน' : q.a}${q.b ? ` กับ ${q.b}` : ''} · ${dShort(fromIso(q.from))}${q.to && q.to !== q.from ? ` – ${dShort(fromIso(q.to))}` : q.from2 ? ` กับ ${dShort(fromIso(q.from2))}` : ''}`;
+  const ds = q.items.map(x => dShort(fromIso(x.date)));
+  return `${q.items.every(x => x.cancel) ? 'ยกเลิกวันหยุด' : 'ลงวันหยุด'} · ${q.a} · ${ds.slice(0, 3).join(', ')}${ds.length > 3 ? ` และอีก ${ds.length - 3} วัน` : ''}`;
+}
+// save the item of screen o: the result is on the screen at once, the server gets it in the background
+function saveHere(o, fn, req) {
+  const x = tryHere(ST.D, fn, [req, true]);
+  if (!x) return false;                                                    // engine crashed: the caller asks the server
+  if (o.preview && RULES.print(x.res) !== RULES.print(o.preview)) { o.preview = x.res; toast('ตารางเพิ่งเปลี่ยน ดูผลใหม่ก่อนบันทึก', true); return true; }
+  if (!x.res.saved) { o.err = 'ไม่มีอะไรเปลี่ยน'; return true; }
+  const it = { rid: newId(), me: ST.me, fn, req, expect: RULES.print(x.res), at: Date.now(), tries: 0, redo: redoOf(o) };
+  ST.q.push(it); LS.set(qKey(it), it); ST.seq++;
+  o.done = x.res; o.rid = it.rid;
+  view(x.D, true);
+  setTimeout(pump, 0);
+  return true;
+}
+// shown = base + the saves on their way · gives the saves that don't come out any more as the person saw them
+function project() {
+  let D = ST.base; const lost = [];
+  if (here(D)) ST.q.forEach(it => {
+    try { const x = runHere(D, it.fn, [it.req, true]); if (x.res.saved && RULES.print(x.res) === it.expect) { D = x.D; return; } it.err = ''; } catch (e) { it.err = e.message; }
+    lost.push(it);
+  });
+  view(D, true);
+  return lost;
+}
+function qDrop(it) { ST.q = ST.q.filter(x => x !== it); LS.del(qKey(it)); }
+// send the oldest save, then the next one
+async function pump() {
+  clearTimeout(ST.retry);
+  if (ST.sending || !ST.q.length || !ST.token) return svDraw();
+  const it = ST.sending = ST.q[0];
+  svDraw();
+  let r = null, err = null;
+  try { r = await call(it.fn, [it.req, true], { rid: it.rid, expect: it.expect }); } catch (e) { err = e; }
+  const gone = !ST.q.includes(it);                                         // signed out meanwhile
+  if (!gone && r && r.saved) { ST.waiting = ''; saved(it); }
+  else if (!gone && (!err || !['net', 'busy', 'auth'].includes(err.code))) { ST.waiting = ''; await sortOut(it, err ? err.message : ''); }
+  else if (!gone && err.code !== 'auth') { it.tries++; ST.waiting = err.code; }
+  ST.sending = null;
+  if (ST.waiting === 'net' && ST.at == null && !ST.ov.length && !ST.sheet) render();            // opened without a connection: say so
+  if (ST.waiting && ST.q.length) { ST.retry = setTimeout(pump, [3, 8, 20, 45][Math.min(ST.q[0].tries - 1, 3)] * 1000); return svDraw(); }
+  if (ST.q.length) return pump();
+  svDraw();
+  if (!gone) refresh(true);
+}
+function saved(it) {
+  qDrop(it); ST.okAt = Date.now(); ST.okRid = it.rid;
+  try { ST.base = runHere(ST.base, it.fn, [it.req, true]).D; LS.set('data', ST.base); } catch (e) { /* the refresh that follows brings it */ }
+}
+// the server didn't take it: get the newest data, then see which saves still come out as the person saw them
+async function sortOut(it, msg) {
+  let d;
+  try { d = await call('getData', []); } catch (e) { it.tries++; if (e.code !== 'auth') ST.waiting = 'net'; return; }    // no connection now: the same again later
+  if (!ST.q.includes(it)) return;
+  setData(d, true);
+  if (msg) { qDrop(it); fail(it, msg); }
+  if (!here(d)) { if (!msg) { qDrop(it); fail(it, ''); } return view(d, true); }
+  project().forEach(x => { qDrop(x); if (already(x, d)) { ST.okAt = Date.now(); ST.okRid = x.rid; } else fail(x, x.err || ''); });
+  if (!msg && ST.q.includes(it) && (it.moved = (it.moved || 0) + 1) > 1) { ST.noHere = true; qDrop(it); fail(it, ''); project(); }   // same data, other result: let the server calculate from now on
+  render(); renderOv();
+}
+// the answer got lost but the table already looks the way this save wanted it
+function already(it, d) {
+  const by = {}; d.days.forEach(x => { by[x[0]] = x; });
+  const ch = JSON.parse(it.expect)[0];
+  return ch.length > 0 && ch.every(([date, name, , to]) => { const x = by[dmyIn(date)]; return x && (name === d.docHead ? x[5] : x[1][d.cols.indexOf(name)]) === to; });
+}
+function fail(it, msg) {
+  ST.fails.push({ title: titleOf(it.fn, it.req), msg: msg || 'มีคนแก้ตารางวันนั้นก่อนคุณ ผลจึงเปลี่ยนไป', redo: it.redo });
+  LS.set('fails', ST.fails);
+  ST.ov = ST.ov.filter(o => o.rid !== it.rid);                             // its "saved" screen is not true any more
+  if (!ST.sheet) failSheet();
+}
+function failSheet() {
+  const n = ST.fails.length;
+  openSheet(`<h3>${n > 1 ? `${n} รายการ` : 'รายการนี้'}ยังไม่ได้บันทึก</h3><p class="muted" style="margin-top:0">ตารางบนจอกลับเป็นตามจริงแล้ว</p>
+    <div class="rows">${ST.fails.map((f, i) => `<div class="it"><div class="grow"><div class="d">${esc(f.title)}</div><div class="why">${esc(f.msg)}</div></div>${f.redo ? `<button class="btn sm" data-act="svRedo" data-v="${i}">ลองใหม่</button>` : ''}</div>`).join('')}</div>
+    <button class="btn full" style="margin-top:16px" data-act="svClear">ปิด</button>`);
+}
+// open the same item again with everything that was picked, and show how it comes out now
+function redo(f) {
+  const o = Object.assign({ step: 'pick', preview: null, err: '', done: null, want: null, nx: 'from2' }, JSON.parse(JSON.stringify(f.redo)));
+  if (wide()) { const n = o.t === 'book' ? Math.min(...Object.keys(o.items).map(Number)) : fromIso(o.from); ST.cal.y = yOf(n); ST.cal.m = dt(n).getUTCMonth(); }
+  openOv(o);
+  if (wide()) return;
+  if (o.t === 'book') bookCheck(o); else actCheck(o);
+}
+// the label · also keeps the line on the "saved" screen true, without drawing that screen (and its animation) again
+let svT = 0;
+const svState = () => ST.q.length ? (ST.waiting === 'net' && !ST.sending ? 'wait' : 'send') : ST.fails.length ? 'bad' : ST.okAt && Date.now() - ST.okAt < 2400 ? 'ok' : '';
+const svSub = rid => {
+  if (!rid) return 'ทุกคนในทีมเห็นตารางใหม่แล้ว';
+  if (!ST.q.some(x => x.rid === rid)) return 'บันทึกแล้ว ทุกคนในทีมเห็นตารางใหม่';
+  return ST.waiting === 'net' ? 'ยังไม่มีเน็ต จะบันทึกให้เองเมื่อต่อได้' : 'กำลังบันทึก ใช้งานต่อได้เลย';
+};
+function svDraw() {
+  const box = $('#sv'), k = ST.screen === 'app' ? svState() : '', n = ST.q.length;
+  clearTimeout(svT); if (k === 'ok') svT = setTimeout(svDraw, 2500);
+  const html = { send: `<span class="spin"></span>กำลังบันทึก${n > 1 ? ` ${n} รายการ` : ''}`, wait: `${I.off}ยังไม่ได้บันทึก รอเน็ต${n > 1 ? ` ${n} รายการ` : ''}`,
+    ok: `${I.check}บันทึกแล้ว`, bad: `${I.warn}ไม่ได้บันทึก ${ST.fails.length} รายการ` }[k];
+  const now = html ? `<button class="svp ${k}" data-act="svOpen">${html}</button>` : '';
+  if (box.dataset.now !== now) { box.innerHTML = now; box.dataset.now = now; }
+  document.body.classList.toggle('svon', !!html);
+  document.querySelectorAll('.svsub').forEach(e => { e.textContent = svSub(e.dataset.rid); });
+}
+function svSheet() {
+  if (!ST.q.length) return ST.fails.length ? failSheet() : null;
+  const wait = svState() === 'wait';
+  openSheet(`<h3>${wait ? 'รอเน็ตอยู่' : 'กำลังบันทึก'}</h3><p class="muted" style="margin-top:0">${wait ? 'เก็บรายการไว้ในเครื่องแล้ว จะบันทึกให้เองเมื่อมีเน็ต ปิดแอปก็ไม่หาย' : 'ใช้งานต่อหรือลงรายการอื่นได้เลย'}</p>
+    <div class="rows">${ST.q.map((it, i) => `<div class="it"><div class="grow"><div class="d">${esc(titleOf(it.fn, it.req))}</div><div class="why">${it === ST.sending ? 'กำลังส่ง' : i ? 'รอคิว' : 'รอส่ง'}</div></div>
+      ${it === ST.sending ? '' : `<button class="btn sm" data-act="svDrop" data-v="${it.rid}">ไม่เอาแล้ว</button>`}</div>`).join('')}</div>
+    <div class="stack" style="margin-top:16px">${wait ? '<button class="btn pri full" data-act="svNow">ลองส่งตอนนี้</button>' : ''}<button class="btn full" data-act="closeSheet">ปิด</button></div>`);
+}
+const SIMS = [['', 'ปกติ', 'บันทึกเสร็จในไม่กี่วินาที'], ['off', 'เน็ตหลุด', 'รายการรออยู่ในเครื่อง พอกลับมาเลือก "ปกติ" จะส่งให้เอง'], ['taken', 'มีคนแก้ตัดหน้า', 'รายการถัดไปจะไม่ผ่าน แล้วตารางกลับเป็นตามจริง']];
+const simSheet = () => openSheet(`<h3>ลองสถานการณ์</h3><p class="muted" style="margin-top:0">มีเฉพาะในตัวอย่าง เลือกแล้วลองลงวันหยุดหรือสลับกะดู</p>
+  <div class="menu" style="box-shadow:none;padding:0">${SIMS.map(([k, t, d]) => `<button data-act="simSet" data-v="${k}"><span class="grow"><div class="d">${t}</div><div class="why">${d}</div></span>${k === ST.sim ? I.check : ''}</button>`).join('')}</div>`);
+// data older than a minute -> get the newest while the person is still choosing
+const freshen = () => { if (here(ST.D) && ST.at && Date.now() - ST.at > 60000) refresh(true); };
+
+// ---------- data ----------
+// d from the server (or the copy kept on the device)
+function setData(d, keep) {
+  ST.base = d;
+  if (d.raw && d.raw.now && d !== ST.cached) { ST.skew = d.raw.now - Date.now(); if (Math.abs(ST.skew) < 60000) ST.skew = 0; LS.set('skew', ST.skew); }
+  view(d, keep);
+}
+// what the screens show · keep = months of the history already opened stay
+function view(d, keep) {
+  const old = keep ? Object.keys(ST.byDay).filter(n => ST.byDay[n].old) : [], was = ST.byDay;
+  ST.D = d; ST.byDay = {}; ST.ver++;
+  if (keep) old.forEach(n => { ST.byDay[n] = was[n]; }); else ST.hist = new Set();
+  if (d.me) { ST.me = d.me; ST.admin = !!d.admin; LS.set('me', d.me); LS.set('admin', ST.admin); }
+  addRows(d.cols, d.days, false);
+  ST.lvCache = { [d.leave.year]: d.leave };
+  if (d.leaveNext) ST.lvCache[d.leaveNext.year] = d.leaveNext;
+  if (!ST.cal.y) { ST.cal.y = yOf(d.today); ST.cal.m = dt(d.today).getUTCMonth(); }
+  if (ST.cal.sel == null) ST.cal.sel = d.today;
+  if (!ST.lv.y) ST.lv.y = d.leave.year;
+  if (!ST.lv.who || !d.people.includes(ST.lv.who)) ST.lv.who = d.people.includes(ST.me) ? ST.me : d.people[0];
+  if (!d.cols.includes(ST.me)) ST.cal.mode = 'team';
+}
+function addRows(cols, days, old) {
+  days.forEach(([n, st, note, lock, warn, doc, docLock]) => {
+    if (old && ST.byDay[n] && !ST.byDay[n].old) return;
+    ST.byDay[n] = { cols, st, note, lock, warn, doc, docLock, old };
+  });
+}
+const today = () => ST.D.today;
+const stOf = (n, k) => { const r = ST.byDay[n]; if (!r) return null; const i = r.cols.indexOf(k); return i < 0 ? null : r.st[i] || ''; };
+const lockOf = (n, k) => { const r = ST.byDay[n]; if (!r) return ''; const i = r.cols.indexOf(k); return i < 0 ? '' : r.lock[i] || ''; };
+const pcolor = k => PCOL[Math.max(0, ST.D ? ST.D.people.concat(ST.D.cols).indexOf(k) : 0) % PCOL.length];
+const initial = k => esc(String(k).replace(/^[เแโใไ]/, '').charAt(0));
+// profile picture (own photo or ready-made face), otherwise the first letter on the person's colour
+const picHtml = d => /^av:/.test(d) ? face(+d.slice(3)) : `<img src="${esc(d)}" alt="">`;
+const avc = (k, cls, color) => { const p = ST.photos[k]; return `<span class="av ${cls || ''}" style="background:${p && p.d ? 'none' : color}">${p && p.d ? picHtml(p.d) : initial(k)}</span>`; };
+// sign-in screens are open to anyone with the link: letters only, never the pictures
+const letterAv = (k, cls, color) => `<span class="av ${cls}" style="background:${color}">${initial(k)}</span>`;
+const av = (k, cls) => avc(k, cls, pcolor(k));
+// download pictures only when somebody changed theirs (vs = { name: version } from the server)
+async function syncPhotos(vs) {
+  vs = vs || {};
+  const same = Object.keys(vs).length === Object.keys(ST.photos).length && Object.keys(vs).every(k => ST.photos[k] && ST.photos[k].v === vs[k]);
+  if (same || ST.photoBusy) return;
+  ST.photoBusy = true;
+  try { const p = await api('photos'); if (!ST.token) return; ST.photos = p; LS.set('photos', ST.photos); render(); if (ST.ov.length && ST.ov[ST.ov.length - 1].t !== 'photo') renderOv(); } catch (e) { /* letters stay */ } finally { ST.photoBusy = false; }
+}
+function times() {
+  const t = String(ST.D.times || '').split('·').map(s => s.trim());
+  const pick = w => (t.find(s => s.startsWith(w)) || '').replace(w, '').trim();
+  return { am: pick('เช้า') || '08:00–17:00', pm: pick('บ่าย') || '13:30–22:30' };
+}
+const leaveOf = y => ST.lvCache[y] || null;
+const repOf = (k, y) => { const L = leaveOf(y); return L ? L.reports.find(r => r.name === k) : null; };
+async function ensureLeave(y) {
+  if (leaveOf(y) || y < ST.D.leave.year || y > ST.D.leave.year + 1) return leaveOf(y);
+  ST.lvCache[y] = await api('getLeaveData', y);
+  return ST.lvCache[y];
+}
+
+async function refresh(quiet) {
+  if (ST.q.length && ST.D) { if (!quiet || !ST.sending) pump(); return; }           // comes by itself after the last save
+  const seq = ST.seq;
+  try {
+    const d = await api('getData');
+    if (ST.seq !== seq) return;                                            // something was saved here meanwhile: this answer is already old
+    setData(d); syncPhotos(d.photoV); LS.set('data', d); ST.at = Date.now(); ST.stale = ST.off = false;
+    if (ST.q.length) { project(); pump(); }                                 // signed in again with saves still waiting
+    render();
+  } catch (e) {
+    if (e.code === 'auth') return;
+    const first = !ST.off; ST.stale = ST.off = true;                                              // off: really tried and failed · stale: also while the first load is on its way
+    if (!ST.D) { ST.screen = 'error'; ST.err = e.message; render(); } else { if (first) render(); if (!quiet) toast(e.message, true); }
+  }
+}
+// months in 📦 history (before the main table): loaded when opened
+async function loadOldMonth(y, m) {
+  const D = ST.D, key = `${y}-${m}`, a = monthStart(y, m) - 7, b = monthStart(y, m + 1) + 6;
+  if (D.histFirst == null || a >= D.days[0][0] || b < D.histFirst || ST.hist.has(key)) return;
+  ST.hist.add(key);
+  try { const h = await api('getHistory', iso(a), iso(b)); addRows(h.cols, h.days, true); render(); } catch (e) { ST.hist.delete(key); }
+}
+
+// ---------- ui helpers ----------
+let toastT = 0;
+function toast(msg, bad) {
+  const t = $('#toast');
+  t.innerHTML = `<div class="toast ${bad ? 'bad' : ''}" role="status">${esc(msg)}</div>`;
+  clearTimeout(toastT); toastT = setTimeout(() => { t.innerHTML = ''; }, bad ? 4200 : 2600);
+}
+function openSheet(html) { ST.sheet = html; drawSheet(); }
+function closeSheet() { if (!ST.sheet) return; ST.sheet = null; drawSheet(); }
+function drawSheet() {
+  $('#sheet').innerHTML = ST.sheet ? `<div class="scrim" data-act="closeSheet"></div><div class="sheet" role="dialog"><div class="grab"></div>${ST.sheet}</div>` : '';
+  navSync();
+}
+function openOv(o) {
+  if (wide() && isPanel(o)) { ST.ov = ST.ov.filter(x => !isPanel(x)); if (dkPage() !== 'cal') { o.back = ST.tab; ST.tab = 'home'; } }   // one panel at a time, next to the month
+  ST.ov.push(o); renderOv();
+}
+function closeOv() {
+  if (!ST.ov.length || savingNow()) return;
+  const o = ST.ov.pop();
+  if (wide() && o.back && !o.done && dkPage() === 'cal') { ST.tab = o.back; render(); }
+  renderOv();
+}
+// leaving in the middle of a save would hide whether it worked
+function savingNow() { if (ST.saving) toast('กำลังบันทึก รอสักครู่'); return !!ST.saving; }
+
+// ---------- phone back button / back gesture (Android + iPhone) ----------
+// The browser history always holds as many steps as the app has layers to go back through, counted from what is on screen:
+//   sheet → inner step (review, crop) → screen → tab → วันนี้ → (nothing left: the phone leaves the app, as in any app)
+// Buttons inside the app only change the screen; navSync() then corrects the history, so both ways can never disagree.
+const ovStep = o => (o.done || (wide() && isPanel(o)) ? 0 : o.t === 'book' ? (o.step === 'check' && !o.direct ? 1 : 0) : o.t === 'photo' ? (o.step === 'crop' ? 1 : 0) : o.t === 'act' ? (o.preview ? 1 : 0) : 0);
+function navWant() {
+  if (ST.screen === 'login') return ST.login.who ? 1 : 0;
+  if (ST.screen !== 'app' || !ST.D) return 0;
+  return (ST.tab !== 'home' ? 1 : 0) + ST.ov.reduce((t, o) => t + 1 + ovStep(o), 0) + (ST.sheet ? 1 : 0);
+}
+let navAt = (history.state && history.state.d) || 0, navWait = 0, navT = 0;   // after a reload the browser still holds the old steps
+function navSync() { clearTimeout(navT); navT = setTimeout(navFix, 0); }
+// Chrome skips history steps the user never touched: a tab restored at start gets its step at the first tap, not before
+let navHold = false;
+document.addEventListener('click', () => { if (navHold) { navHold = false; navSync(); } }, true);
+function navFix() {
+  if (navWait || navHold) return;
+  const want = navWant();
+  try {
+    while (navAt < want) history.pushState({ d: ++navAt }, '');
+    if (navAt > want) {
+      navWait = setTimeout(() => { navWait = 0; navAt = navWant(); }, 1500);   // the browser never answered: don't stay stuck
+      history.go(want - navAt);
+    }
+  } catch (e) { /* history not allowed here (embedded preview) */ }
+}
+function stepBack() {
+  const o = ST.ov[ST.ov.length - 1];
+  if (ST.screen === 'login') { ST.login.who = null; ST.login.pin = ''; ST.login.err = ''; return render(); }
+  if (ST.sheet) return closeSheet();
+  if (o) {
+    if (savingNow()) return;
+    if (!ovStep(o)) return closeOv();
+    if (o.t === 'act') o.preview = null; else if (o.t === 'photo') { o.step = ''; o.src = null; } else { o.step = 'pick'; o.err = ''; }
+    return renderOv();
+  }
+  if (ST.tab !== 'home') { ST.tab = 'home'; render(); window.scrollTo(0, 0); }
+}
+window.addEventListener('popstate', e => {
+  const d = (e.state && e.state.d) || 0;
+  if (navWait) { clearTimeout(navWait); navWait = 0; navAt = d; return navSync(); }   // our own correction arrived
+  const steps = navAt - d; navAt = d;
+  for (let i = 0; i < steps && navWant() > d; i++) stepBack();
+  navSync();
+});
+
+function signOut(msg) {
+  if (ST.token && !msg) api('logout').catch(() => {});   // before the token is cleared, so the server can drop it
+  ST.token = null; ST.D = null; ST.photos = {}; ['token', 'data', 'photos', 'last'].forEach(LS.del);
+  if (!msg) { ST.q.forEach(it => LS.del(qKey(it))); ST.fails = []; LS.del('fails'); }     // signed out by the server: the saves wait for the next sign-in of this person
+  if (msg && ST.q.length) msg += ` รายการที่ยังไม่ได้บันทึก ${ST.q.length} รายการเก็บไว้แล้ว จะส่งให้หลังเข้าสู่ระบบ`;
+  ST.q = []; ST.waiting = ''; ST.base = null; clearTimeout(ST.retry);
+  ST.ov = []; ST.sheet = null; renderOv(); drawSheet();
+  ST.screen = 'login'; svDraw(); ST.login = { who: null, pin: '', err: msg || '', people: null, busy: false };
+  render(); loadPeople();
+}
+
+// ============================================================
+//   render
+// ============================================================
+function fitNames() {
+  // one font size for every name (11px down to 9.5px) so the calendar reads evenly; a name still too long at 9.5px
+  // gets its letters squeezed a little (scaleX) instead of being cut · keep 3px clear on each side of the text
+  const cal = document.querySelector('.cal'), ps = cal ? [...cal.querySelectorAll('.pp')] : [];
+  if (!ps.length) return;
+  ps.forEach(p => { p.firstChild.style.transform = ''; });
+  const room = p => p.clientWidth - 4, wide = p => p.firstChild.getBoundingClientRect().width;
+  let f = 11;
+  for (; f >= 9.5; f -= .5) { cal.style.setProperty('--ppfs', f + 'px'); if (ps.every(p => wide(p) <= room(p))) return; }
+  cal.style.setProperty('--ppfs', '9.5px');
+  ps.forEach(p => { const w = wide(p), k = room(p); if (w > k) p.firstChild.style.transform = `scaleX(${(k / w).toFixed(3)})`; });
+}
+addEventListener('resize', fitNames);
+if (document.fonts) document.fonts.ready.then(fitNames);
+// people pickers as an even grid: 4 people = 2 × 2, otherwise up to 3 a row (nobody left alone on a row, nobody off screen)
+const pcols = n => `grid-template-columns:repeat(${n === 4 ? 2 : Math.max(1, Math.min(n, 3))},minmax(0,1fr))`;
+let lastTab = '';
+function render() {
+  if (TYPED.wait()) return;       // a date is being typed or a button is being pressed: draw right after it (see TYPED)
+  navSync();
+  const app = $('#app');
+  const demo = DEMO || TEST ? `<div class="demo"><span>${TEST ? '<b>ชุดทดลอง</b> · ชีตสำเนา' : 'ข้อมูลตัวอย่าง · <b>PIN 1234</b>'}</span><button class="mode" data-act="theme" data-v="${isDark() ? 'light' : 'dark'}">${ic(isDark() ? 'sun' : 'moon')}${isDark() ? 'โหมดสว่าง' : 'โหมดมืด'}</button></div>` : '';
+  if (ST.screen === 'login') { app.innerHTML = demo + loginHtml(); return; }
+  if (ST.screen === 'error') {
+    app.innerHTML = demo + `<div class="view"><div class="card empty" style="margin-top:64px;padding:32px 24px"><span class="kic s-none">${I.off}</span>
+      <h2>เปิดข้อมูลไม่ได้</h2><p class="muted" style="margin:0 0 8px">${esc(ST.err)}</p><button class="btn pri full" data-act="retry">ลองใหม่</button></div></div>`;
+    return;
+  }
+  if (!ST.D) { app.innerHTML = demo + '<div class="view"><div class="spin"></div></div>'; return; }
+  if (wide()) { lastTab = ST.tab; return dkRender(); }
+  const v = ST.tab === 'cal' ? calHtml() : ST.tab === 'leave' ? leaveHtml() : ST.tab === 'more' ? moreHtml() : homeHtml();
+  const tab = (k, i, t) => `<button class="${ST.tab === k ? 'on' : ''}" data-act="tab" data-v="${k}">${I[i]}${t}</button>`;
+  const add = ST.D.people.includes(ST.me) ? `<button class="add" data-act="book"><span>${ic('plus', 'l')}</span>ลงวันหยุด</button>` : '';
+  app.innerHTML = demo + `<div class="view ${lastTab === ST.tab ? '' : 'fade'}">${v}</div>
+    <nav class="tabs"><div class="in">${tab('home', 'home', 'วันนี้')}${tab('cal', 'cal', 'ปฏิทิน')}${add}${tab('leave', 'umbrella', 'สิทธิ์')}${tab('more', 'more', 'เพิ่มเติม')}</div></nav>`;
+  lastTab = ST.tab;
+  if (ST.tab === 'cal') fitNames();
+}
+
+// ---------- login ----------
+function loginHtml() {
+  const L = ST.login;
+  if (!L.who) {
+    const P = L.people;
+    return `<div class="login"><div class="lghero">${scene('am', true)}<h1>ตารางกะทีม</h1><p>${wide() ? 'ดูกะ ลงวันหยุด และสลับกะของทีม' : 'ดูกะและลงวันหยุดได้จากมือถือ'}</p></div>
+      <div class="lgbox"><h2>คุณคือใคร</h2>${L.err ? alertBox('bad', esc(L.err)) : ''}
+      ${!P ? '<div class="spin"></div>' : `<div class="who" style="${pcols(P.people.length)}">${P.people.map((p, i) => `<button data-act="who" data-v="${esc(p.name)}">
+        ${letterAv(p.name, 'lg', PCOL[i % PCOL.length])}${esc(p.name)}</button>`).join('')}</div>
+        <p class="muted small" style="text-align:center;margin-top:24px">ยังไม่มี PIN ขอให้ผู้ดูแลตั้งให้</p>`}</div></div>`;
+  }
+  const p = L.people.people.find(x => x.name === L.who) || {}, i = L.people.people.indexOf(p), len = p.len || 0;
+  const n = Math.max(len || 4, L.pin.length);
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', len ? '' : 'ok', '0', 'del'];
+  return `<div class="pinpg"><button class="icobtn" data-act="whoBack" aria-label="กลับ">${I.left}</button>
+    <div class="me">${letterAv(L.who, 'xl', PCOL[Math.max(0, i) % PCOL.length])}
+      <h1>${esc(L.who)}</h1><div class="muted">${p.pin ? (wide() ? 'พิมพ์ PIN จากคีย์บอร์ดได้เลย' : 'ใส่ PIN เพื่อเข้าใช้งาน') : 'ยังไม่มี PIN ขอให้ผู้ดูแลตั้งให้ก่อน'}</div></div>
+    <div class="dots6 ${L.shake ? 'shake' : ''}">${Array.from({ length: n }, (_, k) => `<i class="${k < L.pin.length ? 'f' : ''}"></i>`).join('')}</div>
+    <div class="perr" role="alert">${esc(L.err || '')}</div>
+    <div class="keys">${keys.map(k => k === '' ? '<span></span>' : k === 'del' ? `<button class="fn" data-act="key" data-v="del" aria-label="ลบ">${ic('del', 'l')}</button>`
+      : k === 'ok' ? `<button class="fn" data-act="key" data-v="ok" style="color:var(--pri)">ตกลง</button>` : `<button data-act="key" data-v="${k}" ${p.pin && !L.busy ? '' : 'disabled'}>${k}</button>`).join('')}</div></div>`;
+}
+async function loadPeople() {
+  try { ST.login.people = await api('people'); } catch (e) { ST.login.err = e.message; }
+  if (ST.screen === 'login') render();
+}
+async function pinKey(k) {
+  const L = ST.login, p = L.people.people.find(x => x.name === L.who) || {};
+  if (L.busy || !p.pin) return;
+  L.shake = false; L.err = '';
+  if (k === 'del') L.pin = L.pin.slice(0, -1);
+  else if (k !== 'ok' && L.pin.length < 6) L.pin += k;
+  render();
+  if ((p.len && L.pin.length === p.len) || (k === 'ok' && L.pin.length >= 4) || L.pin.length === 6) {
+    L.busy = true; render();
+    try {
+      const r = await api('login', L.who, L.pin);
+      ST.token = r.token; ST.me = r.name; ST.admin = r.admin;
+      LS.set('token', r.token); LS.set('me', r.name); LS.set('admin', r.admin);
+      ST.screen = 'app'; ST.tab = 'home'; ST.lv.who = r.name; ST.cal.mode = 'me'; qLoad();
+      render(); await refresh();
+    } catch (e) { L.busy = false; L.err = e.message; L.pin = ''; L.shake = true; render(); }
+    L.busy = false;
+  }
+}
+
+// ---------- 🏠 today ----------
+function heroHtml(n) {
+  const k = ST.me, s = stOf(n, k), kd = kindOf(s), r = ST.byDay[n], t1 = n + 1, s1 = stOf(t1, k);
+  const big = NICE[s] || s || 'ไม่มีข้อมูล';
+  const sub = shiftTime(s) || (kd === 'off' ? 'พักผ่อนให้เต็มที่' : kd === 'leave' ? 'ไม่ต้องเข้างาน' : '');
+  const docT = ST.byDay[t1] && ST.byDay[t1].doc === k;
+  return `<div class="hero h-${kd}">${scene(kd === 'leave' ? 'off' : kd || 'none')}
+    <button class="txt" data-act="day" data-n="${n}"><div class="lbl">วันนี้</div><div class="big">${esc(big)}</div><div class="time">${esc(sub)}</div>
+    ${r && r.doc === k ? `<span class="tag">${ic('doc', 's')}คุณรวมเอกสาร</span>` : ''}</button>
+    ${s1 != null ? `<button class="tmr" data-act="day" data-n="${t1}"><span>พรุ่งนี้</span><b>${esc(NICE[s1] || s1 || '–')}</b><span class="grow">${esc(shiftTime(s1))}${docT ? ' · รวมเอกสาร' : ''}</span>${I.right}</button>` : ''}</div>`;
+}
+function homeHtml() {
+  const D = ST.D, n0 = today(), me = ST.me, inTeam = D.cols.includes(me);
+  let h = `<div class="hd"><button class="avbtn" style="padding:4px;margin:-4px" data-act="photo" aria-label="เปลี่ยนรูปโปรไฟล์">${av(me)}</button><div class="grow"><h1>สวัสดี ${esc(me)}</h1><div class="sub">${esc(dLong(n0))}</div></div>
+    <button class="icobtn" data-act="refresh" aria-label="โหลดใหม่">${I.sync}</button></div>`;
+  if (ST.off || ST.waiting === 'net') h += alertBox('warn', 'ออฟไลน์ แสดงข้อมูลล่าสุดที่โหลดไว้');
+  // a new person set up before the first working day: say when they start instead of empty shifts
+  const first = inTeam && !stOf(n0, me) ? D.days.map(x => x[0]).find(n => n > n0 && stOf(n, me)) : null;
+  if (first != null) {
+    const s = stOf(first, me);
+    h += `<div class="hero h-am">${scene('am')}<button class="txt" data-act="day" data-n="${first}"><div class="lbl">ยินดีต้อนรับสู่ทีม</div><div class="big">อีก ${first - n0} วัน</div><div>เริ่มงาน ${esc(dDay(first))}</div></button>
+      <button class="tmr" data-act="day" data-n="${first}"><span>วันแรก</span><b>${esc(NICE[s] || s)}</b><span class="grow">${esc(shiftTime(s))}</span>${I.right}</button></div>`;
+  }
+  if (inTeam && first == null) {
+    h += heroHtml(n0);
+    const w0 = mondayOf(n0);
+    h += `<div class="sect">สัปดาห์นี้<button class="more" data-act="tab" data-v="cal">ดูทั้งเดือน</button></div><div class="card week">${Array.from({ length: 7 }, (_, i) => {
+      const n = w0 + i, s = stOf(n, me), r = ST.byDay[n];
+      return `<button class="wd ${n === n0 ? 'today' : ''}" data-act="day" data-n="${n}"><span class="d1">${DOW[wd(n)]}</span><span class="d2">${dt(n).getUTCDate()}</span>
+        <span class="d3 ${SCLS[s] || 's-none'}">${esc(CSHORT[s] || s || '–')}</span>${r && r.doc === me ? `<span class="dc">${ic('doc')}</span>` : ''}</button>`;
+    }).join('')}</div>`;
+  }
+  const r = ST.byDay[n0];
+  if (r) h += `<div class="sect">ทีมวันนี้</div>${r.warn ? alertBox('bad', esc(r.warn)) : ''}<div class="card rows">${teamRows(n0, r)}</div>`;
+  if (inTeam) {
+    const up = myLeaveRanges(me, n0, n0 + 120).slice(0, 3), rp = repOf(me, D.leave.year);
+    h += `<div class="sect">วันหยุดของฉัน<button class="more" data-act="tab" data-v="leave">ดูสิทธิ์ทั้งหมด</button></div><div class="card rows">
+      ${rp ? `<button class="it tap" data-act="tab" data-v="leave"><div class="total grow"><span class="num">${rp.left}</span><div><div class="d">วันที่ใช้ได้ตอนนี้</div><div class="why">ปี ${D.leave.year}${soonOf(rp) ? ` · จะได้อีก ${soonOf(rp)} วัน` : ''}</div></div></div>${chev}</button>` : ''}
+      ${up.map(g => `<button class="it tap" data-act="day" data-n="${g.a}">${kicon(KIND_OF_STATUS[g.s])}<div class="grow"><div class="d">${esc(rangeTxt(g))}</div>
+        <div class="why">${esc(g.s)}${g.days > 1 ? ` ${g.days} วัน` : ''}${g.a - n0 <= 14 ? ` · ${g.a <= n0 ? 'วันนี้' : `อีก ${g.a - n0} วัน`}` : ''}</div></div>${chev}</button>`).join('')
+      || '<div class="it muted">ยังไม่ได้ลงวันหยุดไว้</div>'}</div>`;
+    if (rp && rp.problems.length) h += alertBox('bad', rp.problems.map(esc).join('<br>'));
+  }
+  return h;
+}
+const rangeTxt = g => g.a === g.b ? dDay(g.a) : `${dDay(g.a)} – ${dDay(g.b)}`;
+const soonOf = r => ['hol', 'bday', 'vac', 'wo', 'sp'].reduce((s, k) => s + (r.counts[k] ? r.counts[k].soon || 0 : 0), 0);
+// lock text without the repeated 'name status' part (e.g. 'NAME พักร้อน · ใช้สิทธิ์ ...' -> 'ใช้สิทธิ์ ...')
+function whyOf(k, s, t) {
+  t = String(t || '').trim();
+  if (t.startsWith(k + ' ')) t = t.slice(k.length + 1);
+  if (t.startsWith(s)) t = t.slice(s.length).replace(/^\s*·\s*/, '');
+  return t.trim();
+}
+function teamRows(n, r) {
+  let h = r.cols.map((k, i) => {
+    const s = r.st[i];
+    if (!kindOf(s)) return '';
+    const sub = [shiftTime(s), whyOf(k, s, r.lock[i])].filter(Boolean).map(esc).join(' · ');
+    return `<div class="row">${av(k)}<div class="grow"><div class="nm">${esc(k)}${k === ST.me ? ' <span class="muted small" style="font-weight:400">(คุณ)</span>' : ''}</div>
+      ${sub ? `<div class="why">${sub}</div>` : ''}</div>${chip(s, true)}</div>`;
+  }).join('');
+  if (r.doc) {
+    const bad = r.doc === ST.D.docNone;
+    h += `<div class="row"><span class="kic s-doc" style="border-radius:50%">${I.doc}</span><div class="grow"><div class="nm">รวมเอกสาร</div>
+      ${r.docLock ? `<div class="why">${esc(r.docLock)}</div>` : ''}</div><span class="st ${bad ? 's-docx' : 's-doc'}">${esc(bad ? 'ไม่มีคน' : r.doc)}</span></div>`;
+  }
+  return h;
+}
+// consecutive leave days of the same type grouped
+function myLeaveRanges(k, from, to) {
+  const out = [];
+  for (let n = from; n <= to; n++) {
+    const s = stOf(n, k);
+    if (kindOf(s) !== 'leave') continue;
+    const g = out[out.length - 1];
+    // a regular day off between two leave days of the same type keeps one range
+    if (g && g.s === s && Array.from({ length: n - g.b - 1 }, (_, i) => stOf(g.b + 1 + i, k)).every(x => kindOf(x) === 'off')) { g.b = n; g.days++; }
+    else out.push({ a: n, b: n, s, days: 1 });
+  }
+  return out;
+}
+
+// ---------- day detail (sheet) ----------
+function dayHtml(n) {
+  const r = ST.byDay[n], n0 = today();
+  if (!r) return `<h3>${esc(dLong(n))}</h3><div class="empty">ยังไม่มีตารางวันนี้</div>`;
+  let h = `<h3>${esc(dLong(n))}</h3><div class="muted small">${n === n0 ? 'วันนี้' : n < n0 ? 'ผ่านไปแล้ว' : `อีก ${n - n0} วัน`}${r.old ? ' · ประวัติ (ดูอย่างเดียว)' : ''}</div>`;
+  if (r.warn && !r.old) h += alertBox('bad', esc(r.warn));
+  h += `<div style="margin-top:8px">${teamRows(n, r)}</div>`;
+  const segs = String(r.note || '').split(/ \/ | · /).map(x => x.trim()).filter(Boolean);
+  if (segs.some(x => !r.lock.some(l => String(l).includes(x)) && !(r.docLock || '').includes(x))) h += `<div class="note">${esc(r.note)}</div>`;
+  if (!r.old && n >= n0) {
+    const acts = [];
+    r.cols.forEach((k, i) => {
+      if (kindOf(r.st[i]) === 'leave' && (k === ST.me || ST.admin)) acts.push(`<button class="btn bad full" data-act="cancel" data-k="${esc(k)}" data-n="${n}">ยกเลิก${esc(r.st[i])}${k === ST.me ? '' : `ของ${esc(k)}`}</button>`);
+    });
+    if (['am', 'pm'].includes(kindOf(stOf(n, ST.me)))) acts.push(`<button class="btn pri full" data-act="book" data-n="${n}">${I.plus}ลงวันหยุดวันนี้</button>`);
+    if (acts.length) h += `<div class="stack">${acts.join('')}</div>`;
+  }
+  return h;
+}
+
+// ---------- 📅 calendar ----------
+function calHtml() {
+  const D = ST.D, { y, m, mode, sel } = ST.cal, n0 = today();
+  const first = monthStart(y, m), last = monthStart(y, m + 1) - 1;
+  const start = first - (wd(first) + 6) % 7, end = last + (7 - wd(last)) % 7;
+  const days = D.days.map(r => r[0]);
+  const canPrev = (D.histFirst != null ? Math.min(D.histFirst, days[0]) : days[0]) < first, canNext = days[days.length - 1] > last;
+  const inTeam = D.cols.includes(ST.me), mine = mode === 'me' && inTeam;
+  const away = !(yOf(n0) === y && dt(n0).getUTCMonth() === m);
+  let h = `<div class="hd"><div class="grow"><h1>ปฏิทิน</h1></div>${away ? `<button class="btn sm" data-act="calToday" style="background:none;color:var(--pri)">วันนี้</button>` : ''}
+    ${inTeam ? `<div class="seg" style="flex:0 0 184px"><button class="${mine ? 'on' : ''}" data-act="calMode" data-v="me">ของฉัน</button><button class="${mine ? '' : 'on'}" data-act="calMode" data-v="team">ทั้งทีม</button></div>` : ''}</div>
+    <div class="card calbox"><div class="calhd"><button class="icobtn" data-act="calMove" data-v="-1" ${canPrev ? '' : 'disabled'} aria-label="เดือนก่อน">${I.left}</button>
+      <div class="m">${MON[m]} ${y}</div>
+      <button class="icobtn" data-act="calMove" data-v="1" ${canNext ? '' : 'disabled'} aria-label="เดือนถัดไป">${I.right}</button></div>
+    <div class="cal${mine ? '' : ' team'}">${calDow}`;
+  for (let n = start; n <= end; n++) {
+    const r = ST.byDay[n], s = r ? stOf(n, ST.me) : null;
+    const cls = ['cd', n < first || n > last ? 'out' : '', n === n0 ? 'today' : '', n === sel ? 'sel' : '', n < n0 ? 'past' : '', mine && r ? SCLS[s] || '' : ''].join(' ');
+    let body = '';
+    if (r) {
+      if (mine) {
+        body = `<span class="lab">${esc(CSHORT[s] || s || '')}</span>${r.doc === ST.me ? '<span class="docm" title="รวมเอกสาร"></span>' : ''}${leaveDots(r, ST.me)}`;
+      } else {
+        body = `<span class="ppl">${r.cols.map((k, i) => kindOf(r.st[i]) ? `<span class="pp ${SCLS[r.st[i]] || 's-none'}${k === ST.me ? ' me' : ''}" title="${esc(k)} ${esc(r.st[i])}"><i>${esc(k)}</i></span>` : '').join('')}</span>`;
+      }
+      if (r.warn && !r.old) body += `<span class="warn">${I.warn}</span>`;
+    }
+    h += `<button class="${cls}" ${r ? `data-act="calSel" data-n="${n}"` : 'disabled'}><span class="n">${dt(n).getUTCDate()}</span>${body}</button>`;
+  }
+  // only the colours that are really on screen (the label in "mine" already says the shift)
+  const seen = new Set();
+  if (!mine) for (let n = first; n <= last; n++) if (ST.byDay[n]) ST.byDay[n].st.forEach(s => { if (kindOf(s)) seen.add(s); });
+  h += `</div><div class="legend">${mine ? '<span class="s-doc"><i class="r fill"></i>รวมเอกสาร</span><span class="s-none"><i class="r fill"></i>เพื่อนลา</span>'
+    : [...seen].sort((a, b) => Object.keys(SCLS).indexOf(a) - Object.keys(SCLS).indexOf(b)).map(s => `<span class="${SCLS[s] || 's-none'}"><i></i>${esc(SHORT[s] || s)}</span>`).join('') + (inTeam ? '<span class="s-am"><i class="me-key"></i>สีเข้มกว่า = คุณ</span>' : '')}</div></div>`;
+  if (sel != null && ST.byDay[sel]) h += `<div class="card" id="daycard" style="scroll-margin-top:12px">${dayHtml(sel)}</div>`;
+  setTimeout(() => loadOldMonth(y, m), 0);
+  return h;
+}
+const calDow = [1, 2, 3, 4, 5, 6, 0].map(i => `<div class="dw ${i === 0 || i === 6 ? 'we' : ''}">${DOW[i]}</div>`).join('');
+const leaveDots = (r, me) => { const o = r.cols.filter((k, i) => k !== me && kindOf(r.st[i]) === 'leave'); return o.length ? `<span class="dots">${o.map(k => `<i style="background:${pcolor(k)}"></i>`).join('')}</span>` : ''; };
+
+// ---------- 🌴 leave ----------
+function leaveHtml() {
+  const D = ST.D, who = ST.lv.who, y = ST.lv.y;
+  const years = [D.leave.year].concat(D.leaveNext ? [D.leaveNext.year] : []);
+  let h = `<div class="hd"><div class="grow"><h1>สิทธิ์วันหยุด</h1></div>
+    ${years.length > 1 ? `<div class="seg" style="flex:0 0 152px">${years.map(x => `<button class="${x === y ? 'on' : ''}" data-act="lvYear" data-v="${x}">${x}</button>`).join('')}</div>` : ''}</div>`;
+  h += `<div class="ppick" style="${pcols(D.people.length)}">${D.people.map(k => `<button class="${k === who ? 'on' : ''}" data-act="lvWho" data-v="${esc(k)}">${av(k, 'sm')}${esc(k)}</button>`).join('')}</div>`;
+  const P = leaveParts(who, y);
+  if (!P) return h + '<div class="spin"></div>';
+  return h + P.total + P.alerts + `<div class="sect">วันหยุดที่เหลือ</div>${P.have}<div class="sect">ลาที่ใช้ไปแล้ว</div>${P.leave}<div class="sect">ลงไว้แล้ว</div>${P.up}${P.past ? `<div class="sect">ใช้ไปแล้ว</div>${P.past}` : ''}`;
+}
+// the cards of one person (phone: below each other · computer: in columns)
+function leaveParts(who, y) {
+  const D = ST.D, L = leaveOf(y), r = L && L.reports.find(x => x.name === who);
+  if (!r) return null;
+  const fut = y > D.leave.year, mine = who === ST.me || ST.admin, c = r.counts;
+  const sum = f => ['hol', 'bday', 'vac', 'wo', 'sp'].reduce((s, k) => s + (c[k] ? f(c[k]) || 0 : 0), 0);
+  const nowLeft = fut ? sum(x => x.left + x.soon) : r.left, all = sum(x => (x.left || 0) + (x.soon || 0) + (x.used || 0) + (x.booked || 0));
+  const len = 2 * Math.PI * 44, part = all ? Math.max(0, Math.min(1, nowLeft / all)) : 0;
+  const total = `<div class="card"><div class="total"><div class="ring"><svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="44"/>${part ? `<circle cx="48" cy="48" r="44" stroke-dasharray="${(len * part).toFixed(1)} ${len.toFixed(1)}"/>` : ''}</svg><span class="num">${nowLeft}</span></div>
+    <div><div class="d">${fut ? `วันหยุดที่จะได้ในปี ${y}` : 'วันที่ใช้ได้ตอนนี้'}</div><div class="why">${fut ? 'รวมทุกประเภท' : `${soonOf(r) ? `จะได้อีก ${soonOf(r)} วันในปีนี้` : 'ได้ครบทุกสิทธิ์ของปีนี้แล้ว'}<br>ใช้และลงไว้แล้ว ${sum(x => (x.used || 0) + (x.booked || 0))} วัน`}</div></div></div></div>`;
+  const alerts = `${r.problems.length ? alertBox('bad', r.problems.map(esc).join('<br>')) : ''}${r.notices.length ? alertBox('warn', r.notices.map(esc).join('<br>')) : ''}`;
+  const ent = (k, v, of, x) => `<button class="ent" data-act="lvKind" data-v="${k}">${kicon(k)}<div class="grow"><div class="d">${esc(KL[k][1])}</div>${x ? `<div class="why">${x}</div>` : ''}</div>
+    <span class="v">${v}<small>${of != null ? ` / ${of}` : ''} วัน</small></span>${chev}</button>`;
+  const used = x => x.used + x.booked, bits = (...a) => a.filter(Boolean).join(' · ');
+  const have = [ent('vac', c.vac.left, null, bits(c.vac.soon && `จะได้อีก ${c.vac.soon}`, used(c.vac) && `ใช้แล้ว ${used(c.vac)}`)),
+    ent('hol', c.hol.left, null, bits(c.hol.soon && `จะได้อีก ${c.hol.soon}`, used(c.hol) && `ใช้แล้ว ${used(c.hol)}`))];
+  if (c.sp.on || used(c.sp)) have.push(ent('sp', c.sp.left, null, bits(c.sp.soon && `จะได้อีก ${c.sp.soon}`, `ทั้งปี ${c.sp.total}`)));
+  if (c.bday.total) have.push(ent('bday', c.bday.left, null, c.bday.left ? 'ใช้ได้แล้ว' : c.bday.soon ? 'ยังไม่ถึงวันเกิด' : 'ใช้แล้ว'));
+  have.push(ent('wo', c.wo.left, null, c.wo.total ? `ได้มาทั้งหมด ${c.wo.total}` : ''));
+  const leave = `<div class="card rows">${ent('sick', used(c.sick), L.rules.sickMax, '')}${ent('pers', used(c.pers), L.rules.persFree, c.pers.paid ? `เกินสิทธิ์ ${c.pers.paid} วัน (หักเงิน)` : 'ในสิทธิ์ไม่หักเงิน')}</div>`;
+  const [y0, y1] = [monthStart(y, 0), monthStart(y + 1, 0) - 1], n0 = today();
+  const items = myLeaveRanges(who, Math.max(y0, ST.D.days[0][0]), y1);
+  const up = items.filter(g => g.b >= n0), past = items.filter(g => g.b < n0);
+  const upHtml = `<div class="card rows">${up.length ? up.map(g => rangeRow(who, g, mine)).join('') : `<div class="empty"><span class="kic">${I.calcheck}</span>ยังไม่ได้ลงวันหยุดปี ${y} ไว้</div>`}</div>`;
+  return { total, alerts, have: `<div class="card rows">${have.join('')}</div>`, leave, up: upHtml,
+    past: past.length ? `<div class="card rows">${past.reverse().slice(0, 12).map(g => rangeRow(who, g, false)).join('')}</div>` : '' };
+}
+function rangeRow(k, g, canCancel) {
+  const n0 = today(), days = [];
+  for (let n = Math.max(g.a, n0); n <= g.b; n++) if (stOf(n, k) === g.s) days.push(n);
+  const adv = /หยุดล่วงหน้า/.test(lockOf(g.a, k));
+  return `<div class="it"><button class="tap grow" style="display:flex;min-height:44px;gap:12px;align-items:center" data-act="day" data-n="${g.a}">${kicon(KIND_OF_STATUS[g.s])}<div class="grow"><div class="d">${esc(rangeTxt(g))}</div>
+    <div class="why">${esc(g.s)}${g.days > 1 ? ` ${g.days} วัน` : ''}${adv ? ' · หยุดล่วงหน้า' : ''}</div></div></button>
+    ${canCancel && days.length ? `<button class="btn bad sm" data-act="cancel" data-k="${esc(k)}" data-ns="${days.join(',')}">ยกเลิก</button>` : ''}</div>`;
+}
+function kindSheet(k) {
+  const r = repOf(ST.lv.who, ST.lv.y), L = leaveOf(ST.lv.y);
+  if (!r) return;
+  const ENT = { available: ['ใช้ได้', 's-am'], future: ['ยังไม่ถึง', 's-off'], used: ['ใช้แล้ว', 's-none'], booked: ['ลงไว้แล้ว', 's-swap'],
+    pre: ['ใช้แล้ว', 's-none'], expired: ['หมดอายุ', 's-none'], none: ['ก่อนเข้างาน', 's-none'] };
+  const can = ST.lv.who === ST.me || ST.admin, use = (cl, t, e) => `<button class="btn ${cl}" data-act="useEnt" data-v="${k}" data-ref="${e ? esc(e.full) : ''}">${t}</button>`;
+  const c = r.counts[k], head = (v, t, sub) => `<div class="total" style="margin:16px 0 8px"><span class="num">${v}</span><div><div class="d">${t}</div>${sub ? `<div class="why">${sub}</div>` : ''}</div></div>`;
+  const row = (d, sub, right) => `<div class="it"><div class="grow"><div class="d">${esc(d)}</div>${sub ? `<div class="why">${sub}</div>` : ''}</div>${right || ''}</div>`;
+  const st = (t, cl) => `<span class="st ${cl}">${t}</span>`, foot = t => `<div class="note">${t}</div>`;
+  let h = `<div style="display:flex;align-items:center;gap:12px">${kicon(k)}<div class="grow"><h3>${esc(KL[k][1])}</h3><div class="why">${esc(ST.lv.who)} · ปี ${ST.lv.y}</div></div></div>`;
+  if (['hol', 'bday', 'wo'].includes(k)) {
+    const ents = r.ents.filter(e => e.kind === k), isOpen = e => ['available', 'future'].includes(e.status);
+    const line = e => row(e.date, `${esc(e.name)}${e.usedOn ? ` · ใช้วันที่ ${esc(e.usedOn)}` : ''}${can && e.status === 'future' ? ' · ยังไม่ถึง' : ''}`,
+      can && isOpen(e) ? use(e.status === 'future' ? 'sm' : 'sm pri', 'ลงวันหยุด', e) : st(...ENT[e.status]));
+    const a = ents.filter(isOpen), b = ents.filter(e => !isOpen(e));
+    if (a.length) h += `<div class="sect">${can ? 'เลือกสิทธิ์ที่จะใช้' : 'สิทธิ์ที่เหลือ'}</div>` + a.map(line).join('');
+    if (b.length) h += `<div class="sect">ใช้และลงไว้แล้ว</div>` + b.map(line).join('');
+    if (!ents.length) h += '<div class="empty">ไม่มีสิทธิ์นี้ในปีนี้</div>';
+    if (k === 'hol') h += foot('ใช้ได้ตั้งแต่วันนั้นเป็นต้นไป ภายในปีเดียวกัน ถ้าลงจากปฏิทินโดยไม่ได้เลือกสิทธิ์ ระบบใช้วันที่เก่าที่สุดก่อน');
+    if (k === 'wo') h += foot('มาทำงานในวันหยุดประจำ 1 วัน ได้หยุดแทน 1 วัน ใช้ได้ถึง 31/12');
+  } else if (COUNTED.includes(k)) {
+    const uses = k === 'vac' ? r.vacUses : r.spUses;
+    h += head(c.left, 'วันที่ใช้ได้ตอนนี้', `ทั้งปี ${c.total} · ใช้แล้ว ${c.used} · ลงไว้ ${c.booked}${c.soon ? ` · จะได้อีก ${c.soon}` : ''}`)
+      + uses.map(u => row(u.date, u.adv ? 'หยุดล่วงหน้า' : '', u.booked ? st('ลงไว้แล้ว', 's-swap') : st('ใช้แล้ว', 's-none'))).join('')
+      + foot(k === 'vac' ? `${esc(r.vacWhy)}${r.vacNext.length ? `<br>ได้เพิ่มวันที่ ${r.vacNext.map(esc).join(', ')}` : ''}` : 'ได้เต็มจำนวนทุกคน ใช้ได้ตั้งแต่ 1/1 ไม่หักพักร้อน ใช้ให้หมดภายในปี');
+  } else if (k === 'sick') {
+    h += head(c.left, 'วันที่ยังลาได้', `จากทั้งปี ${L.rules.sickMax} วัน`) + (r.episodes.map(e => row(e.from === e.to ? e.from : `${e.from} – ${e.to}`, `${e.days} วัน${e.cert ? ' · ต้องมีใบรับรองแพทย์' : ''}`)).join('') || '<div class="empty">ยังไม่เคยลาป่วยปีนี้</div>')
+      + foot(`ลงในวันที่ป่วยจริง ป่วยติดกันเกิน ${L.rules.cert} วัน ต้องมีใบรับรองแพทย์`);
+  } else if (k === 'pers') {
+    h += head(c.left, 'วันที่ลาได้โดยไม่หักเงิน', `จากทั้งปี ${L.rules.persFree} วัน`) + (r.persList.map(p => row(p.date, '', p.paid ? st('หักเงิน', 's-sick') : st('ไม่หักเงิน', 's-none'))).join('') || '<div class="empty">ยังไม่เคยลากิจปีนี้</div>')
+      + foot(`เกิน ${L.rules.persFree} วันยังลาได้ แต่หักเงิน`);
+  }
+  const go = can && !['hol', 'bday', 'wo'].includes(k) && (!COUNTED.includes(k) || c.left + c.soon > 0);
+  openSheet(h + `<div class="stack" style="margin-top:16px">${go ? use('pri full', `${I.plus}ลง${esc(KL[k][1])}`) : ''}<button class="btn full" data-act="closeSheet">ปิด</button></div>`);
+}
+// from the leave page straight to booking: the kind is chosen, and for a public holiday / birthday / day worked also which one
+function useEnt(k, ref) {
+  const y = ST.lv.y, who = ST.lv.who, r = repOf(who, y), e = ref && r ? r.ents.find(x => x.kind === k && x.full === ref) : null, n0 = today(), last = ST.D.days[ST.D.days.length - 1][0];
+  closeSheet();
+  bookOpen(null, null, who, { k, y, ref: e ? { full: e.full, y, n: e.n, name: e.name } : null, at: Math.min(last, Math.max(n0, monthStart(y, 0), e ? e.n : 0)) });
+  if (e && e.n > last) toast(`ตารางมีถึง ${dDay(last)} ถ้าหยุดก่อนวันของสิทธิ์ ต้องให้ HR อนุมัติ`, true);     // no days to pick after the holiday yet
+}
+const refTxt = f => f.name ? `${f.name} (${dShort(f.n)})` : dShort(f.n);
+
+// ---------- ☰ more ----------
+function moreHtml() {
+  const it = (act, i, t, d) => `<button data-act="${act}"><span class="kic">${I[i]}</span><span class="grow"><div class="d">${t}</div>${d ? `<div class="why">${d}</div>` : ''}</span>${chev}</button>`;
+  let h = `<div class="hd" style="gap:16px"><button class="avbtn" data-act="photo" aria-label="เปลี่ยนรูปโปรไฟล์">${av(ST.me, 'xl')}<span class="cam">${I.camera}</span></button><div class="grow"><h1>${esc(ST.me)}</h1><div class="sub">${ST.admin ? 'ผู้ดูแล ลงแทนคนอื่นได้' : 'สมาชิกทีม'}</div></div></div>
+    <div class="sect" style="margin-top:0">งานกะ</div><div class="menu">
+      ${it('act:swap', 'swap', 'สลับกะกับเพื่อน', 'แลกเช้ากับบ่าย')}
+      ${it('act:swapOff', 'calswap', 'แลกวันหยุดกับเพื่อน', 'สลับวันหยุดประจำกัน')}
+      ${it('act:workOff', 'bag', 'มาทำงานวันหยุด', 'ได้สิทธิ์หยุดแทน 1 วัน')}
+      ${it('act:moveOff', 'cal', 'ย้ายวันหยุด', 'มาทำวันหยุด แล้วหยุดวันอื่นแทน')}
+      ${it('act:doc', 'doc', 'รวมเอกสารแทน', 'เปลี่ยนคนรวมเอกสาร')}</div>`;
+  if (ST.admin) {
+    h += `<div class="sect">ผู้ดูแล</div><div class="menu">
+      ${it('pins', 'key', 'PIN ของทีม', 'ตั้งใหม่เมื่อลืม และเลือกผู้ดูแล')}
+      ${it('log', 'history', 'ประวัติการแก้ผ่านแอป', 'ใคร ทำอะไร เมื่อไหร่')}
+      ${it('act:other', 'pencil', 'เปลี่ยนสถานะ (อื่นๆ)', 'เปลี่ยนเป็นสถานะไหนก็ได้')}
+      ${it('act:reset', 'undo', 'คืนคิวปกติ', 'ล้างวันที่ลงผิด')}
+      ${it('pc', 'pc', 'เมนูที่ทำบนคอมพิวเตอร์', 'ฟอร์มส่ง HR และการตั้งค่า')}</div>`;
+  }
+  h += `<div class="sect">แอป</div><div class="menu">
+      ${it('look', isDark() ? 'moon' : 'sun', 'โหมดหน้าจอ', MODES[LS.get('theme') || ''])}${DEMO ? it('sim', 'sync', 'ลองสถานการณ์', 'เน็ตหลุด หรือมีคนแก้ตัดหน้า') : ''}
+      ${it('install', 'phone', 'ติดตั้งลงหน้าจอโทรศัพท์', 'เปิดได้เหมือนแอปทั่วไป')}
+      ${it('photo', 'camera', 'เปลี่ยนรูปโปรไฟล์', '')}
+      ${it('pinchg', 'lock', 'เปลี่ยน PIN', '')}
+      ${it('logout', 'out', 'ออกจากระบบ', '')}</div>
+    <p class="small muted" style="text-align:center">เวอร์ชัน ${VERSION}${ST.at ? ` · อัปเดต ${new Date(ST.at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}` : ''}</p>`;
+  return h;
+}
+function lookSheet() {
+  const now = LS.get('theme') || '';
+  return `<h3>โหมดหน้าจอ</h3><div class="modes">${[['light', 'light'], ['dark', 'dark'], ['', 'auto']].map(([k, c]) => `<button class="${k === now ? 'on' : ''}" data-act="theme" data-v="${k}"><span class="mk ${c}"><i></i><i></i><i></i></span>${MODES[k]}</button>`).join('')}</div>
+    <button class="btn full" data-act="closeSheet">เสร็จ</button>`;
+}
+
+// ============================================================
+//   overlays (full screens): booking, actions, PINs, log, install
+// ============================================================
+function renderOv() {
+  if (TYPED.wait()) return;
+  navSync();
+  if (wide() && ST.screen === 'app') render();                // booking / shift actions are part of the page there
+  const box = $('#ov'), last = ST.ov[ST.ov.length - 1], o = wide() && isPanel(last) ? null : last;
+  if (!o) { box.innerHTML = ''; document.body.style.overflow = ''; return; }
+  const old = box.querySelector('.ov'), top = old ? old.scrollTop : 0, same = old && old.dataset.t === o.t + (o.step || '');
+  const html = o.t === 'book' ? bookHtml(o) : o.t === 'act' ? actHtml(o) : o.t === 'pins' ? pinsHtml(o) : o.t === 'log' ? logHtml(o)
+    : o.t === 'install' ? installHtml() : o.t === 'pinchg' ? pinChgHtml(o) : o.t === 'photo' ? photoHtml(o) : '';
+  const page = `<div class="ov ${same ? '' : 'new'}" data-t="${o.t + (o.step || '')}"><div class="in">${html.main}</div></div>${html.bar ? `<div class="bar"><div class="in2">${html.bar}</div></div>` : ''}`;
+  box.innerHTML = wide() ? `<div class="scrim" data-act="closeOv"></div><div class="dlg" role="dialog">${page}</div>` : page;
+  document.body.style.overflow = 'hidden';
+  if (same) box.querySelector('.ov').scrollTop = top;
+  if (o.t === 'photo' && o.step === 'crop') cropPaint(o);
+}
+const ovHead = (title, sub, act) => `<div class="ovhd"><button class="icobtn" data-act="${act || 'closeOv'}" aria-label="${act ? 'กลับ' : 'ปิด'}">${act ? I.left : I.x}</button><h1>${esc(title)}${sub ? `<div class="small muted">${esc(sub)}</div>` : ''}</h1></div>`;
+const okBtn = (act, t, on) => `<button class="btn pri wide" data-act="${act}" ${on ? '' : 'disabled'}>${I.check}${t}</button>`;
+// success screen: the check pops with a few sparks, then what was saved
+const doneHtml = (title, sub, body, rid) => `<div class="done"><div class="ck">${I.check}${Array.from({ length: 8 }, (_, i) => `<i style="--a:${i * 45}deg;--sc:var(--${['pri', 'pm', 'vac', 'ok'][i % 4]})"></i>`).join('')}</div>
+  <h2>${title}</h2><p class="muted ${rid ? 'svsub' : ''}" data-rid="${rid || ''}" style="margin:0">${sub}</p></div>${body || ''}`;
+
+// ---------- 🗓️ booking: pick a type → tap days → check → save ----------
+function bookOpen(n, cancels, who, use) {
+  freshen();
+  const n0 = use ? use.at : n != null ? n : wide() ? Math.max(today(), monthStart(ST.cal.y, ST.cal.m)) : today();
+  if (wide() && (n != null || use)) { ST.cal.y = yOf(n0); ST.cal.m = dt(n0).getUTCMonth(); }
+  const o = { t: 'book', step: 'pick', a: who || ST.me, y: yOf(n0), m: dt(n0).getUTCMonth(), type: use ? use.k : null, ref: use ? use.ref : null, adv: false, items: {}, cover: '*', reason: '', hrNote: '',
+    preview: null, err: '', done: null, want: n != null && !(cancels && cancels.length) ? n : null, direct: !!(cancels && cancels.length) };
+  (cancels || []).forEach(x => { o.items[x] = { cancel: true, was: stOf(x, o.a) }; });
+  openOv(o);
+  ensureLeave(o.y).then(() => renderOv()).catch(e => toast(e.message, true));
+  if (cancels && cancels.length) bookCheck(o);
+}
+// which entitlement each picked day uses (oldest that fits first), and whether it is a day off in advance
+function bookPlan(o) {
+  const out = {}, groups = {};
+  Object.keys(o.items).map(Number).sort((a, b) => a - b).forEach(n => {
+    const it = o.items[n];
+    if (it.cancel) return;
+    const key = yOf(n) + '|' + it.kind;
+    (groups[key] = groups[key] || []).push(n);
+  });
+  Object.keys(groups).forEach(key => {
+    const days = groups[key], y = +key.split('|')[0], k = key.split('|')[1], r = repOf(o.a, y);
+    if (!r) { days.forEach(n => { out[n] = { wait: true }; }); return; }
+    if (k === 'sick' || k === 'pers') { days.forEach(n => { out[n] = {}; }); return; }
+    if (COUNTED.includes(k)) {
+      const c = r.counts[k], cap = c.left + c.soon;
+      days.forEach((n, i) => {
+        if (i + 1 > cap) { out[n] = { err: `${KL[k][1]}ปี ${y} เหลือ ${cap} วัน — เลือกครบแล้ว` }; return; }
+        const earned = k === 'vac' ? c.usable + r.vacNext.map(dmyIn).filter(d => d != null && d <= n).length : n >= r.spFrom ? c.total : 0;
+        out[n] = { adv: c.used + c.booked + i + 1 > earned };
+      });
+      return;
+    }
+    const pool = r.ents.filter(e => e.kind === k && ['available', 'future'].includes(e.status)).sort((a, b) => a.n - b.n), used = new Set();
+    const fits = (e, n) => k === 'wo' ? e.n < n : e.n <= n;
+    const give = (n, e, adv) => { used.add(e); out[n] = { ref: e.full, refN: e.n, refName: e.name, adv }; };
+    days.forEach(n => {
+      const f = o.items[n].ref, e = f && pool.find(x => x.full === f.full);
+      if (e && !used.has(e)) give(n, e, !fits(e, n)); else if (f) out[n] = { err: `สิทธิ์ ${refTxt(f)} ใช้ไปแล้ว` };
+    });
+    days.forEach(n => { if (out[n]) return; const e = pool.find(x => !used.has(x) && fits(x, n)); if (e) give(n, e, false); });
+    days.forEach(n => {
+      if (out[n]) return;
+      const e = pool.find(x => !used.has(x));
+      if (e) give(n, e, true);
+      else out[n] = { err: pool.length ? `สิทธิ์${KL[k][1]}ปี ${y} ใช้ครบแล้ว` : `ไม่มีสิทธิ์${KL[k][1]}เหลือในปี ${y}` };
+    });
+  });
+  return out;
+}
+function bookTypes(o) {
+  const r = repOf(o.a, o.y);
+  if (!r) return [];
+  const plan = bookPlan(o), picked = k => Object.keys(o.items).filter(n => !o.items[n].cancel && o.items[n].kind === k && yOf(+n) === o.y && !(plan[n] || {}).err).length;
+  const c = r.counts, list = [];
+  const add = (k, left, soon, extra) => list.push({ k, left: Math.max(0, left - picked(k)), soon, extra });
+  add('vac', c.vac.left, c.vac.soon);
+  add('hol', c.hol.left, c.hol.soon);
+  if (c.sp.on) add('sp', c.sp.left, c.sp.soon);
+  if (c.bday.total) add('bday', c.bday.left, c.bday.soon);
+  add('wo', c.wo.left, c.wo.soon);
+  list.push({ k: 'sick', free: true, extra: `เหลือ ${c.sick.left}/${leaveOf(o.y).rules.sickMax}` });
+  list.push({ k: 'pers', free: true, extra: `ไม่หักเงินเหลือ ${c.pers.left}` });
+  return list;
+}
+function bookHtml(o) {
+  if (o.done) return bookDone(o);
+  if (o.step === 'check') return bookCheckHtml(o);
+  const D = ST.D, r = repOf(o.a, o.y);
+  let h = ovHead('ลงวันหยุด', ST.admin && o.a !== ST.me ? `ลงให้ ${o.a}` : '');
+  if (ST.admin) h += `<div class="ppick" style="${pcols(D.people.length)}">${D.people.map(k => `<button class="${k === o.a ? 'on' : ''}" data-act="bkWho" data-v="${esc(k)}">${av(k, 'sm')}${esc(k)}</button>`).join('')}</div>`;
+  if (!r) h += '<div class="spin"></div>';
+  else {
+    const left = t => t.free ? t.extra : t.left > 0 ? `เหลือ ${t.left} วัน` : t.soon ? `จะได้อีก ${t.soon} วัน` : 'ไม่เหลือ';
+    const list = bookTypes(o), t = list.find(x => x.k === o.type);
+    if (t) h += `<button class="ty one ${KL[t.k][2]}" data-act="bkType" data-v="${t.k}">${kicon(t.k)}<div class="grow"><div class="a">${esc(KL[t.k][1])}</div><div class="b">${esc(o.ref ? `ใช้สิทธิ์${refTxt(o.ref)}` : left(t))}</div></div><span class="chg1">เปลี่ยน</span></button>`;
+    else h += `<div class="step" style="margin-top:0">เลือกประเภท</div><div class="types">${list.map(x => `<button class="ty" data-act="bkType" data-v="${x.k}" ${!x.free && x.left <= 0 && !x.soon ? 'disabled' : ''}>
+      ${kicon(x.k)}<div class="grow"><div class="a">${esc(KL[x.k][1])}</div><div class="b">${esc(left(x))}</div></div></button>`).join('')}</div>`;
+  }
+  h += `<div class="step">${o.ref ? 'แตะวันที่จะหยุด 1 วัน' : o.type ? 'แตะวันที่จะหยุด' : 'แล้วแตะวันที่จะหยุด'}</div>` + bookCal(o);
+  if (o.adv) h += `<button class="card tap" style="display:flex;align-items:center;gap:12px;margin-top:12px" data-act="bkAdv"><span class="grow"><div class="d">หยุดล่วงหน้า</div><div class="why">HR อนุมัติให้ใช้สิทธิ์ก่อนวันที่ได้จริง</div></span><span class="tog on"></span></button>`;
+  const its = Object.keys(o.items), add = its.filter(n => !o.items[n].cancel).length, del = its.length - add;
+  const txt = [add ? `ลง ${add} วัน` : '', del ? `ยกเลิก ${del} วัน` : ''].filter(Boolean).join(' · ');
+  return { main: h, bar: `<span class="grow">${txt ? `<b>${txt}</b>` : '<span class="muted">ยังไม่ได้เลือกวัน</span>'}</span>
+    <button class="btn pri" style="min-width:152px" data-act="bkNext" ${its.length ? '' : 'disabled'}>ตรวจสอบ${I.right}</button>` };
+}
+function bookCal(o) {
+  const D = ST.D, n0 = today(), { y, m, a } = o, plan = bookPlan(o);
+  const first = monthStart(y, m), last = monthStart(y, m + 1) - 1;
+  const start = first - (wd(first) + 6) % 7, end = last + (7 - wd(last)) % 7;
+  const days = D.days.map(x => x[0]), thisMonth = monthStart(yOf(n0), dt(n0).getUTCMonth());
+  let h = `<div class="card calbox" style="margin:0"><div class="calhd"><button class="icobtn" data-act="bkMove" data-v="-1" ${first > thisMonth ? '' : 'disabled'} aria-label="เดือนก่อน">${I.left}</button>
+    <div class="m">${MON[m]} ${y}</div><button class="icobtn" data-act="bkMove" data-v="1" ${days[days.length - 1] > last ? '' : 'disabled'} aria-label="เดือนถัดไป">${I.right}</button></div>
+    <div class="cal">${calDow}`;
+  let friend = false;
+  for (let n = start; n <= end; n++) {
+    const r = ST.byDay[n], it = o.items[n], s = stOf(n, a), p = plan[n] || {};
+    const no = !r || r.old || n < n0 || s == null || (!it && !['am', 'pm', 'leave'].includes(kindOf(s)));
+    const cls = ['cd', n < first || n > last ? 'out' : '', n === n0 ? 'today' : '', n < n0 ? 'past' : '', it ? (it.cancel ? 'cx' : p.adv ? 'pick adv' : 'pick') : r ? SCLS[s] || '' : '', no ? 'no' : ''].join(' ');
+    let body = '';
+    if (r && s != null) {
+      body = `<span class="lab">${it ? (it.cancel ? 'ยกเลิก' : KSHORT[it.kind]) : esc(CSHORT[s] || s || '')}</span>`;
+      const d = leaveDots(r, a); if (d) friend = true; body += d;
+      if (r.warn) body += `<span class="warn">${I.warn}</span>`;
+    }
+    h += `<button class="${cls}" ${r ? `data-act="bkTap" data-n="${n}"` : 'disabled'}><span class="n">${dt(n).getUTCDate()}</span>${body}</button>`;
+  }
+  const its = Object.keys(o.items), key = (c, t) => `<span style="--c:var(--${c})"><i class="fill"></i>${t}</span>`;
+  const leg = [its.some(n => !o.items[n].cancel && !(plan[n] || {}).adv) && key('ok', 'จะลง'), its.some(n => (plan[n] || {}).adv) && key('warn', 'ล่วงหน้า'), its.some(n => o.items[n].cancel) && key('bad', 'จะยกเลิก'),
+    friend && '<span class="s-none"><i class="r fill"></i>เพื่อนลา</span>'].filter(Boolean).join('');
+  return h + `</div>${leg ? `<div class="legend">${leg}</div>` : ''}</div>`;
+}
+async function bookTap(o, n) {
+  const n0 = today(), r = ST.byDay[n], s = stOf(n, o.a);
+  if (!r || r.old) return;
+  if (o.items[n]) { delete o.items[n]; o.preview = null; return renderOv(); }
+  if (n < n0) return toast('วันที่ผ่านไปแล้ว ลงหรือยกเลิกในแอปไม่ได้');
+  if (s == null) return toast(`${o.a} ไม่อยู่ในตารางวันนั้น`);
+  if (kindOf(s) === 'leave') { o.items[n] = { cancel: true, was: s }; o.preview = null; renderOv(); return toast(`จะยกเลิก${s} ${dDay(n)} แตะอีกครั้งถ้าไม่ยกเลิก`); }
+  if (o.direct) return toast(`${dDay(n)} ไม่มีวันหยุดที่ลงไว้`);
+  if (kindOf(s) === 'off') return toast(`${dDay(n)} เป็นวันหยุดประจำอยู่แล้ว`);
+  if (!['am', 'pm'].includes(kindOf(s))) return toast('ลงวันนี้ไม่ได้');
+  if (!o.type) { o.want = n; if (wide()) return renderOv(); document.querySelector('#ov .ov').scrollTo({ top: 0, behavior: 'smooth' }); return toast(`จะหยุด ${dDay(n)} เลือกประเภทวันหยุดก่อน`); }
+  const y = yOf(n);
+  if (!repOf(o.a, y)) {
+    if (y > ST.D.leave.year + 1) return toast(`ปี ${y} ยังลงสิทธิ์ไม่ได้`);
+    try { await ensureLeave(y); } catch (e) { return toast(e.message, true); }
+  }
+  if (o.ref && y !== o.ref.y) return toast(`สิทธิ์ปี ${o.ref.y} ใช้ได้เฉพาะวันในปี ${o.ref.y}`);
+  const was = o.ref && Object.keys(o.items).find(x => o.items[x].ref && o.items[x].kind === o.type && o.items[x].ref.full === o.ref.full), old = was && o.items[was];
+  if (was) delete o.items[was];                            // one entitlement = one day: another day moves it
+  o.items[n] = { kind: o.type, ref: o.ref };
+  const p = bookPlan(o)[n] || {}, undo = () => { delete o.items[n]; if (was) o.items[was] = old; };
+  if (p.err) { undo(); return toast(p.err, true); }
+  if (p.adv && !o.adv) {
+    undo(); renderOv();
+    return openSheet(`<h3>${esc(dDay(n))} ยังไม่ถึงวันที่ได้สิทธิ์</h3><p class="muted">ถ้า HR อนุมัติให้ใช้สิทธิ์${esc(KL[o.type][1])}ล่วงหน้าแล้ว ลงได้เลย</p>
+      <div class="stack"><button class="btn pri full" data-act="advYes" data-n="${n}">HR อนุมัติแล้ว ลงวันนี้</button><button class="btn full" data-act="closeSheet">เลือกวันอื่น</button></div>`);
+  }
+  o.preview = null;
+  renderOv();
+}
+function bookReq(o) {
+  const plan = bookPlan(o);
+  return { a: o.a, cover: o.cover, reason: o.reason.trim(), hrNote: o.adv ? o.hrNote.trim() : '',
+    items: Object.keys(o.items).map(Number).sort((a, b) => a - b).map(n => {
+      const it = o.items[n], p = plan[n] || {};
+      return it.cancel ? { date: iso(n), cancel: true } : { date: iso(n), kind: it.kind, ref: p.ref || '', refName: p.refName || '', advance: !!p.adv };
+    }) };
+}
+async function bookCheck(o) {
+  if (wide()) return renderOv();             // checked by itself (dkCheck)
+  o.step = 'check'; o.err = ''; o.preview = null; renderOv();
+  const plan = bookPlan(o), bad = Object.keys(plan).find(n => plan[n].err || plan[n].wait);
+  if (bad) { o.err = plan[bad].err || 'กำลังโหลดสิทธิ์ ลองอีกครั้ง'; return renderOv(); }
+  try { o.preview = await api('submitBatch', bookReq(o), false); } catch (e) { o.err = e.message; }
+  renderOv();
+}
+function chgList(pv) {
+  const by = {};
+  pv.changes.forEach(c => { (by[c.date] = by[c.date] || []).push(c); });
+  return Object.keys(by).map(d => `<div><div class="d">${esc(d)}</div>${by[d].map(c => c.name === ST.D.docHead
+    ? `<div class="chg"><span class="grow">รวมเอกสาร</span><span class="st s-none">${esc(c.from || '–')}</span>${ic('arrow', 's')}<span class="st s-doc">${esc(c.to)}</span></div>`
+    : `<div class="chg">${av(c.name, 'sm')}<span class="grow">${esc(c.name)}</span>${chip(c.from)}${ic('arrow', 's')}${chip(c.to)}</div>`).join('')}</div>`).join('');
+}
+const previewHtml = pv => `<div class="sect">ตารางจะเปลี่ยนแบบนี้</div><div class="card rows chgs">${pv.changes.length ? chgList(pv) : '<div class="empty">ไม่มีอะไรเปลี่ยน</div>'}</div>
+  ${pv.skipped.length ? alertBox('info', `ข้าม: ${pv.skipped.map(esc).join('<br>')}`) : ''}${pv.warnings.length ? alertBox('bad', pv.warnings.map(esc).join('<br>')) : ''}`;
+const coverOpts = o => [['*', 'ให้ระบบเลือก (คนกะเช้าวันนั้น)'], ...ST.D.people.filter(p => p !== o.a).map(p => [p, p]), ['', 'ยังไม่หา ปล่อยว่างไว้ก่อน']]
+  .map(([v, l]) => `<option value="${esc(v)}" ${o.cover === v ? 'selected' : ''}>${esc(l)}</option>`).join('');
+function bookCheckHtml(o) {
+  const plan = bookPlan(o), ns = Object.keys(o.items).map(Number).sort((a, b) => a - b);
+  const anyPm = ns.some(n => !o.items[n].cancel && stOf(n, o.a) === 'บ่าย'), anyAdv = ns.some(n => (plan[n] || {}).adv);
+  const onlyCx = ns.every(n => o.items[n].cancel);
+  let h = ovHead(onlyCx ? 'ยกเลิกวันหยุด' : 'ตรวจสอบก่อนบันทึก', o.a !== ST.me ? `ของ ${o.a}` : '', o.direct ? '' : 'bkBack');
+  h += `<div class="card rows">${ns.map(n => {
+    const it = o.items[n], p = plan[n] || {};
+    return `<div class="it">${it.cancel ? `<span class="kic s-docx">${I.x}</span>` : kicon(it.kind)}<div class="grow"><div class="d">${esc(dDay(n))}</div>
+      <div class="why">${it.cancel ? `ยกเลิก${esc(it.was)}` : esc(KL[it.kind][1])}${p.ref && it.kind !== 'bday' ? ` · สิทธิ์${esc(refTxt({ name: p.refName, n: p.refN }))}` : ''}${p.adv ? ' · ล่วงหน้า' : ''}</div></div>
+      ${ns.length > 1 ? `<button class="xbtn" data-act="bkDel" data-n="${n}" aria-label="เอา ${esc(dDay(n))} ออก">${I.x}</button>` : ''}</div>`;
+  }).join('')}</div>`;
+  if (anyPm) {
+    h += `<div class="fld"><label>ใครเข้ากะบ่ายแทน</label><select data-ch="bkCover">${coverOpts(o)}</select></div>`;
+  }
+  if (o.err) h += alertBox('bad', esc(o.err));
+  if (!o.preview && !o.err) h += '<div class="spin"></div>';
+  if (o.preview) h += previewHtml(o.preview);
+  if (anyAdv) h += `<div class="fld"><label>HR อนุมัติโดย <span class="muted small" style="font-weight:400">(ไม่บังคับ)</span></label><input type="text" id="bkHr" value="${esc(o.hrNote)}" data-in="bkHr"></div>`;
+  if (!onlyCx) h += `<div class="fld"><label>หมายเหตุ <span class="muted small" style="font-weight:400">(ไม่บังคับ)</span></label><input type="text" id="bkReason" value="${esc(o.reason)}" data-in="bkReason" placeholder="เช่น ไปต่างจังหวัด"></div>`;
+  return { main: h, bar: `${o.direct ? '<button class="btn" data-act="closeOv">ไม่ยกเลิก</button>' : '<button class="btn" data-act="bkBack">แก้ไข</button>'}
+    ${okBtn('bkSave', onlyCx ? 'ยืนยันยกเลิก' : 'บันทึก', o.preview && o.preview.changes.length)}` };
+}
+async function bookSave(o) {
+  if (here(ST.D) && saveOn(o, 'submitBatch', bookReq(o))) return;
+  o.saving = true;
+  try {
+    const r = await api('submitBatch', bookReq(o), true);
+    o.saving = false; o.done = r; renderOv();
+    refresh(true);
+  } catch (e) { o.saving = false; o.err = e.message; o.preview = null; renderOv(); }
+}
+// true = done on the device (or an error to show) · false = ask the server
+function saveOn(o, fn, req) {
+  let ok = true;
+  try { ok = saveHere(o, fn, req); } catch (e) { o.err = e.message; o.preview = null; }
+  if (ok) { if (!wide()) render(); renderOv(); svDraw(); }                 // phone: the tab behind shows the new shifts too
+  return ok;
+}
+function bookDone(o) {
+  const r = o.done, ns = Object.keys(o.items).map(Number).sort((a, b) => a - b), onlyCx = ns.every(n => o.items[n].cancel);
+  return { main: doneHtml(onlyCx ? 'ยกเลิกแล้ว' : 'ลงวันหยุดเรียบร้อย', svSub(o.rid), `<div class="card rows">${ns.map(n => {
+    const it = o.items[n];
+    return `<div class="it">${it.cancel ? `<span class="kic s-docx">${I.x}</span>` : kicon(it.kind)}<div class="grow"><div class="d">${esc(dDay(n))}</div>${it.ref ? `<div class="why">สิทธิ์${esc(refTxt(it.ref))}</div>` : ''}</div><span class="muted small">${it.cancel ? `ยกเลิก${esc(it.was)}` : esc(KL[it.kind][1])}</span></div>`;
+  }).join('')}</div>${r.warnings.length ? alertBox('bad', r.warnings.map(esc).join('<br>')) : ''}`, o.rid),
+    bar: `<button class="btn" data-act="bkSeeCal" data-n="${ns[0]}">ดูในปฏิทิน</button><button class="btn pri wide" data-act="closeOv">เสร็จ</button>` };
+}
+
+// ---------- shift actions (swap, work on day off, ...) ----------
+const ACTS = {
+  swap: { t: 'สลับกะกับเพื่อน', help: 'แลกเช้า ↔ บ่าย กับเพื่อน ระบบสลับเฉพาะวันที่ทั้งคู่เข้างานและกะต่างกัน', friend: true, range: true },
+  swapOff: { t: 'แลกวันหยุดกับเพื่อน', help: 'เช่น คุณหยุด ส. เพื่อนหยุด อา. → เลือก ส. กับ อา. แล้วสลับกัน (ไม่ได้สิทธิ์เพิ่ม)', friend: true, two: ['วันที่ 1', 'วันที่ 2'] },
+  workOff: { t: 'มาทำงานวันหยุด', help: 'มาทำงานในวันหยุดประจำ = ได้สิทธิ์หยุดแทน 1 วัน (ใช้ได้ถึง 31/12)', range: true, shift: true },
+  moveOff: { t: 'ย้ายวันหยุด', help: 'มาทำงานวันหยุดประจำ แล้วไปหยุดอีกวันแทนเลย (ต้องหลังวันที่มาทำ)', two: ['มาทำงานวันที่ (วันหยุดประจำ)', 'ไปหยุดแทนวันที่'], shift: true },
+  doc: { t: 'รวมเอกสารแทน', help: 'ให้คนนี้รวมเอกสารแทนในวันที่เลือก (ต้องเข้ากะเช้าวันนั้น)', range: true },
+  other: { t: 'เปลี่ยนสถานะ (อื่นๆ)', help: 'ใช้เมื่อไม่มีแบบไหนตรง', range: true, status: true, admin: true },
+  reset: { t: 'คืนคิวปกติ', help: 'ช่องที่ลงไว้กลับเป็นตามคิวปกติ คนที่เข้าบ่ายแทนกลับกะเดิมด้วย', range: true, all: true, admin: true },
+};
+function actOpen(type) {
+  freshen();
+  const n = Math.max(today(), ST.cal.sel || 0);
+  openOv({ t: 'act', type, a: ST.me, b: '', from: iso(n), to: iso(n), from2: '', status: type === 'other' ? 'บ่าย' : 'เช้า', reason: '', preview: null, err: '', done: null, nx: 'from2' });
+}
+function actReq(o) {
+  const A = ACTS[o.type], q = { type: o.type, a: o.a, reason: o.reason.trim(), cover: '*' };
+  if (A.friend) q.b = o.b;
+  if (A.range) { q.from = o.from; q.to = o.to < o.from ? o.from : o.to; }
+  if (A.two) { q.from = o.from; q.from2 = o.from2; }
+  if (A.shift || A.status) q.status = o.status;
+  return q;
+}
+async function actCheck(o) {
+  const A = ACTS[o.type];
+  if (A.friend && !o.b) { o.err = 'เลือกว่าแลกกับใคร'; return renderOv(); }
+  if (A.two && (!o.from || !o.from2)) { o.err = 'เลือกวันที่ทั้ง 2 วัน'; return renderOv(); }
+  try { o.preview = await api('submitChange', actReq(o), false); o.err = ''; } catch (err) { o.err = err.message; o.preview = null; }
+  renderOv();
+  const t = document.querySelector('#ov .chgs') || document.querySelector('#ov .alert.bad'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function actHtml(o) {
+  const A = ACTS[o.type], D = ST.D;
+  if (o.done) return { main: doneHtml('เรียบร้อย', svSub(o.rid), o.done.warnings.length ? alertBox('bad', o.done.warnings.map(esc).join('<br>')) : '', o.rid),
+    bar: `<button class="btn pri wide" data-act="closeOv">เสร็จ</button>` };
+  let h = ovHead(A.t) + alertBox('info', esc(A.help));
+  const pick = (label, f, list) => `<div class="fld"><label>${label}</label><div class="opts" style="${pcols(list.length)}">${list.map(k =>
+    `<button class="opt ${o[f] === k ? 'on' : ''}" data-act="actSet" data-f="${f}" data-v="${esc(k)}">${k === '*' ? 'ทุกคน' : av(k, 'sm') + esc(k)}</button>`).join('')}</div></div>`;
+  if (ST.admin || o.type === 'doc') h += pick(o.type === 'doc' ? 'ใครรวมเอกสาร' : 'ของใคร', 'a', (A.all ? ['*'].concat(D.people) : D.people).filter(k => ST.admin || k === ST.me));
+  if (A.friend) h += pick('กับใคร', 'b', D.people.filter(k => k !== o.a));
+  if (A.range) h += `<div class="two"><div class="fld"><label>ตั้งแต่</label><input type="date" data-in="actFrom" value="${o.from}" min="${iso(today())}"></div>
+    <div class="fld"><label>ถึง</label><input type="date" data-in="actTo" value="${o.to}" min="${o.from}"></div></div>`;
+  if (A.two) h += `<div class="fld"><label>${A.two[0]}</label><input type="date" data-in="actFrom" value="${o.from}"></div>
+    <div class="fld"><label>${A.two[1]}</label><input type="date" data-in="actFrom2" value="${o.from2}"></div>`;
+  if (A.shift) h += `<div class="fld"><label>มาเข้ากะ</label><div class="opts" style="${pcols(2)}">${['เช้า', 'บ่าย'].map(s => `<button class="opt ${o.status === s ? 'on' : ''}" data-act="actSet" data-f="status" data-v="${s}">${NICE[s]}</button>`).join('')}</div></div>`;
+  if (A.status) h += `<div class="fld"><label>เปลี่ยนเป็น</label><select data-ch="actStatus">${D.statuses.map(s => `<option ${o.status === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></div>`;
+  h += `<div class="fld"><label>หมายเหตุ <span class="muted small" style="font-weight:400">(ไม่บังคับ)</span></label><input type="text" data-in="actReason" value="${esc(o.reason)}"></div>`;
+  if (wide()) return { main: h + dkResult(o) };
+  if (o.err) h += alertBox('bad', esc(o.err));
+  if (o.preview) h += previewHtml(o.preview);
+  return { main: h, bar: o.preview && o.preview.changes.length
+    ? `<button class="btn" data-act="actEdit">แก้ไข</button>${okBtn('actSave', 'บันทึก', true)}`
+    : `<button class="btn pri wide" data-act="actCheck">ตรวจสอบ</button>` };
+}
+
+// ---------- cancel (from day detail / list) ----------
+function cancelOpen(k, ns) {
+  closeSheet();
+  const days = ns.filter(n => n >= today());
+  if (!days.length) return toast('วันที่ผ่านไปแล้ว ยกเลิกในแอปไม่ได้');
+  bookOpen(days[0], days, k);
+}
+
+// ---------- 🔑 PINs (admin) ----------
+async function pinsLoad(o) { try { o.list = await api('pins'); o.err = ''; } catch (e) { o.err = e.message; } renderOv(); }
+function pinsHtml(o) {
+  let h = ovHead('PIN ของทีม') + alertBox('info', 'ตั้ง PIN เป็นตัวเลข 4–6 หลักแล้วบอกเจ้าตัว ถ้าตั้งใหม่ เครื่องเก่าของคนนั้นจะออกจากระบบเอง');
+  if (o.msg) h += alertBox('ok', esc(o.msg));
+  if (o.err) h += alertBox('bad', esc(o.err));
+  if (!o.list) return { main: h + '<div class="spin"></div>' };
+  h += o.list.map(p => `<div class="card"><div style="display:flex;align-items:center;gap:12px">${av(p.name)}<div class="grow"><div class="d">${esc(p.name)}</div>
+      <div class="why">${p.pin ? `มี PIN แล้ว${p.devices ? ` · ใช้อยู่ ${p.devices} เครื่อง` : ' · ยังไม่ได้เข้าแอป'}` : 'ยังไม่ได้ตั้ง PIN'}</div></div>
+      ${p.pin ? `<button class="btn bad sm" data-act="pinDel" data-k="${esc(p.name)}">${o.del === p.name ? 'แตะอีกครั้งเพื่อลบ' : 'ลบ PIN'}</button>` : ''}</div>
+    <button class="tap" style="display:flex;align-items:center;gap:12px;min-height:56px" data-act="pinAdm" data-k="${esc(p.name)}"><span class="grow">ผู้ดูแล</span><span class="tog ${(o.adm || {})[p.name] != null ? (o.adm[p.name] ? 'on' : '') : p.admin ? 'on' : ''}"></span></button>
+    <div style="display:flex;gap:8px"><input type="tel" inputmode="numeric" maxlength="6" placeholder="${p.pin ? 'PIN ใหม่' : 'ตั้ง PIN'}" aria-label="PIN ของ ${esc(p.name)}" data-in="pinNew" data-k="${esc(p.name)}" value="${esc((o.pin || {})[p.name] || '')}">
+      <button class="btn pri" data-act="pinSave" data-k="${esc(p.name)}">บันทึก</button></div></div>`).join('');
+  return { main: h };
+}
+async function pinSave(o, k, del) {
+  const p = o.list.find(x => x.name === k), adm = (o.adm || {})[k] != null ? o.adm[k] : p.admin, pin = ((o.pin || {})[k] || '').trim();
+  if (del && o.del !== k) { o.del = k; return renderOv(); }
+  if (!del && !pin && !p.pin) { o.err = `ใส่ PIN ของ${k}ก่อน`; return renderOv(); }
+  try {
+    o.list = await api('setPin', k, del ? null : pin, adm);
+    o.err = ''; o.del = ''; o.pin[k] = ''; delete o.adm[k];
+    o.msg = del ? `ลบ PIN ของ${k}แล้ว` : pin ? `ตั้ง PIN ของ${k}แล้ว: ${pin} — บอกเจ้าตัวได้เลย` : 'บันทึกแล้ว';
+    if (k === ST.me && !del && !adm) { ST.admin = false; LS.set('admin', false); render(); }
+  } catch (e) { o.err = e.message; o.msg = ''; }
+  renderOv();
+}
+
+// ---------- 📜 log (admin) ----------
+async function logLoad(o) { try { o.list = await api('appLog', 60); } catch (e) { o.err = e.message; } renderOv(); }
+function logHtml(o) {
+  let h = ovHead('ประวัติการแก้ผ่านแอป');
+  if (o.err) h += alertBox('bad', esc(o.err));
+  if (!o.list) return { main: h + (o.err ? '' : '<div class="spin"></div>') };
+  h += `<div class="card rows">${o.list.map(x => `<div class="it" style="align-items:flex-start">${av(x.who)}<div class="grow"><div class="d">${esc(x.who)} · ${esc(x.what)}</div>
+    <div class="small">${esc(x.detail)}</div><div class="why">${esc(typeof x.at === 'number' ? new Date(x.at).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' }) : x.at)}</div></div></div>`).join('') || `<div class="empty"><span class="kic">${I.history}</span>ยังไม่มีการแก้ผ่านแอป</div>`}</div>
+    <p class="small muted" style="text-align:center">ดูทั้งหมดได้ใน Google Sheet แท็บ "ประวัติแอป"</p>`;
+  return { main: h };
+}
+
+// ---------- 🔒 change PIN ----------
+function pinChgHtml(o) {
+  let h = ovHead('เปลี่ยน PIN');
+  if (o.ok) return { main: h + doneHtml('เปลี่ยน PIN แล้ว', 'ครั้งหน้าใช้ PIN ใหม่ เครื่องอื่นของคุณต้องเข้าใหม่'), bar: '<button class="btn pri wide" data-act="closeOv">เสร็จ</button>' };
+  const f = (l, k, v) => `<div class="fld"><label>${l}</label><input type="password" inputmode="numeric" maxlength="6" data-in="${k}" value="${esc(v)}"></div>`;
+  h += f('PIN เดิม', 'pcOld', o.old) + f('PIN ใหม่ (ตัวเลข 4–6 หลัก)', 'pcNew', o.nw) + f('ใส่ PIN ใหม่อีกครั้ง', 'pcNew2', o.nw2) + (o.err ? alertBox('bad', esc(o.err)) : '');
+  return { main: h, bar: '<button class="btn pri wide" data-act="pcSave">บันทึก PIN ใหม่</button>' };
+}
+
+// ---------- profile picture ----------
+// ready-made faces (drawn, 96 × 96)
+const FACES = [
+  ['#ffd9a8', '<path d="M22 40 26 14l20 14h4l20-14 4 26z" fill="#e8893c"/><circle cx="48" cy="52" r="30" fill="#f29a4a"/><path d="M48 82c-16 0-24-10-24-20 8 2 16-2 24-10 8 8 16 12 24 10 0 10-8 20-24 20z" fill="#fff"/>', '#3a2415'],
+  ['#cfe3ff', '<path d="M24 42 24 16l18 12h12l18-12 0 26z" fill="#6c7690"/><circle cx="48" cy="52" r="29" fill="#8a94ae"/><ellipse cx="48" cy="64" rx="15" ry="11" fill="#e9edf6"/>', '#23283a'],
+  ['#ffe3ec', '<rect x="28" y="4" width="14" height="40" rx="7" fill="#fff"/><rect x="54" y="4" width="14" height="40" rx="7" fill="#fff"/><rect x="32" y="10" width="6" height="28" rx="3" fill="#ffa9c2"/><rect x="58" y="10" width="6" height="28" rx="3" fill="#ffa9c2"/><circle cx="48" cy="56" r="27" fill="#fff"/><g fill="#ffc4d5"><circle cx="32" cy="64" r="5"/><circle cx="64" cy="64" r="5"/></g>', '#4a2b36'],
+  ['#d7f3dc', '<circle cx="26" cy="28" r="10" fill="#2b2f3a"/><circle cx="70" cy="28" r="10" fill="#2b2f3a"/><circle cx="48" cy="52" r="30" fill="#fff"/><ellipse cx="36" cy="51" rx="9" ry="11" fill="#2b2f3a" transform="rotate(20 36 51)"/><ellipse cx="60" cy="51" rx="9" ry="11" fill="#2b2f3a" transform="rotate(-20 60 51)"/>', '#2b2f3a', '#fff'],
+  ['#ffe9c2', '<circle cx="26" cy="28" r="11" fill="#9a6239"/><circle cx="70" cy="28" r="11" fill="#9a6239"/><circle cx="26" cy="28" r="5" fill="#d9a273"/><circle cx="70" cy="28" r="5" fill="#d9a273"/><circle cx="48" cy="52" r="30" fill="#b57748"/><ellipse cx="48" cy="64" rx="14" ry="11" fill="#f0cfa9"/>', '#35200f'],
+  ['#dcd6ff', '<circle cx="31" cy="26" r="13" fill="#5fbf6b"/><circle cx="65" cy="26" r="13" fill="#5fbf6b"/><ellipse cx="48" cy="54" rx="33" ry="27" fill="#6fd07c"/><g fill="#fff"><circle cx="31" cy="26" r="8"/><circle cx="65" cy="26" r="8"/></g><g fill="#ff9fae"><circle cx="26" cy="60" r="5"/><circle cx="70" cy="60" r="5"/></g>', '#1d3a22', null, 'frog'],
+  ['#c9f0f5', '<circle cx="48" cy="52" r="32" fill="#2c3550"/><path d="M48 40c6-10 24-6 22 12-1 16-12 26-22 26s-21-10-22-26c-2-18 16-22 22-12z" fill="#fff"/>', '#20263a', null, 'beak'],
+  ['#fff3b8', '<path d="M44 20c-4-8 2-12 4-14 2 2 8 6 4 14z" fill="#f2b51e"/><circle cx="48" cy="52" r="32" fill="#ffd84a"/><g fill="#ffb46a"><circle cx="27" cy="60" r="5"/><circle cx="69" cy="60" r="5"/></g>', '#4a3300', null, 'beak'],
+];
+function face(i) {
+  const f = FACES[i] || FACES[0], [bg, art, ink, eye, kind] = f, y = kind === 'frog' ? 26 : 50, x = kind === 'frog' ? 17 : 12;
+  const mouth = kind === 'beak' ? '<path d="M41 57h14l-7 9z" fill="#f28a2e"/>' : kind === 'frog' ? `<path d="M34 60c8 9 20 9 28 0" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>`
+    : `<ellipse cx="48" cy="60" rx="4" ry="3" fill="${ink}"/><path d="M42 66c3 3 6 1 6-2 0 3 3 5 6 2" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`;
+  return `<svg class="face" viewBox="0 0 96 96" aria-hidden="true"><path fill="${bg}" d="M0 0h96v96H0z"/>${art}<g fill="${eye || ink}"><circle cx="${48 - x}" cy="${y}" r="3.6"/><circle cx="${48 + x}" cy="${y}" r="3.6"/></g>${mouth}</svg>`;
+}
+function photoHtml(o) {
+  if (o.step === 'crop') return {
+    main: ovHead('จัดรูป', '', 'phBack') + `<div class="crop" id="crop"><img src="${o.src}" alt="" draggable="false"></div>
+      <div class="zoom">${ic('image', 's')}<input type="range" min="1" max="4" step="0.01" value="${(o.s / o.min).toFixed(2)}" data-in="phZoom" aria-label="ซูม">${ic('image', 'l')}</div>
+      <p class="muted small" style="text-align:center">ลากเพื่อเลื่อน ใช้ 2 นิ้วเพื่อซูม</p>${o.err ? alertBox('bad', esc(o.err)) : ''}`,
+    bar: '<button class="btn" data-act="phBack">เลือกใหม่</button>' + okBtn('phSave', 'ใช้รูปนี้', true) };
+  const cur = (ST.photos[ST.me] || {}).d || '';
+  return { main: ovHead('รูปโปรไฟล์') + `<div style="display:grid;justify-items:center;gap:8px;margin:8px 0 24px">${av(ST.me, 'xxl')}<b>${esc(ST.me)}</b></div>
+    ${o.err ? alertBox('bad', esc(o.err)) : ''}
+    <div class="two"><label class="btn pri">${I.image}คลังรูป<input type="file" accept="image/*" data-ch="photo"></label>
+      <label class="btn">${I.camera}ถ่ายรูป<input type="file" accept="image/*" capture="user" data-ch="photo"></label></div>
+    <div class="sect">หรือเลือกการ์ตูน</div><div class="card faces">${FACES.map((_, i) => `<button class="${cur === 'av:' + i ? 'on' : ''}" data-act="phFace" data-v="${i}" aria-label="การ์ตูนแบบที่ ${i + 1}">${face(i)}</button>`).join('')}</div>
+    ${cur ? `<button class="btn full" data-act="phLetter">${I.letter}กลับไปใช้ตัวอักษร</button>` : ''}
+    <p class="muted small" style="text-align:center">เห็นเฉพาะคนในทีมที่เข้าสู่ระบบแล้ว</p>` };
+}
+// read the picked file, shrink it to at most 1200px (phone photos are huge) and open the crop screen
+async function photoPick(o, file) {
+  if (!file) return;
+  o.err = ''; busy(1);
+  try {
+    const url = await new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = bad; r.readAsDataURL(file); });
+    const im = new Image(); im.src = url; await im.decode();
+    const k = Math.min(1, 1200 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+    // x, y, s: position and scale of the picture inside a 1 × 1 frame
+    Object.assign(o, { step: 'crop', src: c.toDataURL('image/jpeg', .9), w: c.width, h: c.height });
+    o.min = 1 / Math.min(o.w, o.h); o.s = o.min; o.x = (1 - o.w * o.s) / 2; o.y = (1 - o.h * o.s) / 2;
+  } catch (e) { o.err = 'เปิดรูปนี้ไม่ได้ ลองเลือกรูปอื่น'; } finally { busy(-1); }
+  if (ST.ov.includes(o)) renderOv();
+}
+function cropFit(o) { o.x = Math.min(0, Math.max(1 - o.w * o.s, o.x)); o.y = Math.min(0, Math.max(1 - o.h * o.s, o.y)); }
+function cropZoom(o, s, cx = .5, cy = .5) { s = Math.min(o.min * 4, Math.max(o.min, s)); o.x = cx - (cx - o.x) * s / o.s; o.y = cy - (cy - o.y) * s / o.s; o.s = s; cropFit(o); }
+function cropPaint(o) {
+  const box = $('#crop'); if (!box) return;
+  const W = box.clientWidth, im = box.firstElementChild;
+  im.style.width = o.w + 'px'; im.style.transform = `translate(${o.x * W}px,${o.y * W}px) scale(${o.s * W})`;
+}
+function cropOut(o) {
+  const c = document.createElement('canvas'), im = $('#crop img'); c.width = c.height = 256;
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, o.x * 256, o.y * 256, o.w * o.s * 256, o.h * o.s * 256);
+  let d = ''; for (const q of [.85, .7, .5, .3]) { d = c.toDataURL('image/jpeg', q); if (d.length < 40000) break; }
+  return d;
+}
+async function photoSave(o, d) {
+  o.err = '';
+  try {
+    const r = await api('setPhoto', d);
+    if (d) ST.photos[ST.me] = { v: r.v, d }; else delete ST.photos[ST.me];
+    LS.set('photos', ST.photos); o.step = ''; o.src = null; render(); renderOv(); toast(d ? 'เปลี่ยนรูปแล้ว' : 'กลับไปใช้ตัวอักษรแล้ว');
+  } catch (e) { o.err = e.message; renderOv(); }
+}
+// one finger = move, two fingers = zoom
+const ptr = new Map();
+document.addEventListener('pointerdown', e => { const c = e.target.closest('#crop'); if (!c) return; try { c.setPointerCapture(e.pointerId); } catch (x) { /* old browser */ } ptr.set(e.pointerId, [e.clientX, e.clientY]); });
+document.addEventListener('pointermove', e => {
+  const o = ST.ov[ST.ov.length - 1], a = ptr.get(e.pointerId), box = $('#crop');
+  if (!a || !box || !o || o.step !== 'crop') return;
+  const R = box.getBoundingClientRect(), b = [...ptr.keys()].find(i => i !== e.pointerId);
+  if (b != null) {
+    const p = ptr.get(b), d = q => Math.hypot(q[0] - p[0], q[1] - p[1]), now = [e.clientX, e.clientY];
+    cropZoom(o, o.s * d(now) / Math.max(1, d(a)), ((now[0] + p[0]) / 2 - R.left) / R.width, ((now[1] + p[1]) / 2 - R.top) / R.height);
+    const z = $('.zoom input'); if (z) z.value = o.s / o.min;
+  } else { o.x += (e.clientX - a[0]) / R.width; o.y += (e.clientY - a[1]) / R.height; cropFit(o); }
+  ptr.set(e.pointerId, [e.clientX, e.clientY]); cropPaint(o);
+});
+['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, e => ptr.delete(e.pointerId)));
+
+// ---------- 📲 install ----------
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
+function installHtml() {
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent), standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  let h = ovHead('ติดตั้งลงหน้าจอโทรศัพท์');
+  if (standalone) return { main: h + doneHtml('ติดตั้งแล้ว', 'ตอนนี้คุณเปิดจากไอคอนบนหน้าจออยู่') };
+  if (installEvt) h += `<button class="btn pri full" data-act="installNow" style="margin-bottom:16px">${I.phone}ติดตั้งแอปเลย</button>`;
+  const card = (t, steps) => `<div class="sect" style="margin-top:8px">${t}</div><div class="card rows">${steps.map((s, i) => `<div class="row"><span class="av sm" style="background:var(--pri);color:var(--pri-ink)">${i + 1}</span><div class="grow">${s}</div></div>`).join('')}</div>`;
+  const cards = [card('iPhone (Safari)', ['เปิดลิงก์แอปใน <b>Safari</b>', 'แตะปุ่ม <b>แชร์</b> (สี่เหลี่ยมมีลูกศรชี้ขึ้น)', 'แตะ <b>เพิ่มไปยังหน้าจอโฮม</b>', 'แตะ <b>เพิ่ม</b>']),
+    card('Android (Chrome)', ['เปิดลิงก์แอปใน <b>Chrome</b>', 'แตะ <b>⋮</b> มุมขวาบน', 'แตะ <b>ติดตั้งแอป</b> หรือ <b>เพิ่มลงในหน้าจอหลัก</b>', 'แตะ <b>ติดตั้ง</b>'])];
+  if (!ios) cards.reverse();
+  return { main: h + cards.join('') };
+}
+
+// ============================================================
+//   computer screens (from 1100px wide) · same data, same rules and same save steps as the phone screens
+//   booking and shift actions live in the panel on the right, days are clicked in the big month,
+//   and the result is checked by itself after every click (no "next" step)
+// ============================================================
+const DKQ = window.matchMedia('(min-width:1100px)');
+const wide = () => DKQ.matches;
+const DKTABS = ['sum', 'hr', 'hol'];                                        // pages that only exist on wide screens
+const isPanel = o => !!o && (o.t === 'book' || o.t === 'act');
+const panelOv = () => [...ST.ov].reverse().find(isPanel) || null;
+const dkPage = () => (ST.tab === 'leave' || (DKTABS.includes(ST.tab) && (ST.tab === 'sum' || ST.admin)) ? ST.tab : 'cal');
+function dkSwitch() {
+  document.documentElement.classList.toggle('wide', wide());
+  if (!wide() && DKTABS.includes(ST.tab)) ST.tab = 'home';
+  if (ST.screen !== 'boot') { render(); renderOv(); }
+}
+DKQ.addEventListener('change', dkSwitch);
+
+// draw again without losing the cursor or the scroll position
+const focusKey = e => (e && e.dataset ? ['in', 'ch', 'act', 'k', 'v', 'n', 'f', 'i'].map(k => e.dataset[k] || '').join('|') : '');
+function keepPlace(draw) {
+  const a = document.activeElement, key = focusKey(a), box = a && a.matches && a.matches('input[type=text],input[type=tel],input[type=password]') ? [a.selectionStart, a.selectionEnd] : null;
+  const pos = ['.mn', '.pn .body', '.sb'].map(s => { const e = document.querySelector(s); return [s, e ? e.dataset.p : '', e ? e.scrollTop : 0]; });
+  draw();
+  pos.forEach(([s, p, y]) => { const e = document.querySelector(s); if (e && e.dataset.p === p) e.scrollTop = y; });
+  if (key.replace(/\|/g, '')) {
+    const to = [...document.querySelectorAll('#app [data-in],#app [data-ch],#app [data-act]')].find(e => focusKey(e) === key);
+    if (to && to !== document.activeElement) { to.focus({ preventScroll: true }); if (box) try { to.setSelectionRange(...box); } catch (e) { /* not a text box */ } }
+  }
+}
+function dkRender() {
+  const pg = dkPage(), o = panelOv();
+  if (pg === 'cal' && o && !o.done && here(ST.D)) dkCheck(o);                  // worked out here: the result is drawn together with the click
+  const main = pg === 'leave' ? dkLeave() : pg === 'sum' ? dkSum() : pg === 'hr' ? dkHr() : pg === 'hol' ? dkHol() : dkCal(o);
+  const P = pg === 'cal' ? dkPanel(o) : null;
+  keepPlace(() => {
+    $('#app').innerHTML = `<div class="dk ${P ? '' : 'two'}">${dkSide(pg)}<main class="mn" data-p="${pg}">${main}</main>
+      ${P ? `<aside class="pn" aria-label="รายละเอียด"><div class="body" data-p="${P.key}">${P.body}</div>${P.foot ? `<div class="foot">${P.foot}</div>` : ''}</aside>` : ''}</div>`;
+  });
+  if (P && o && !o.done) dkCheck(o);
+}
+function dkSide(pg) {
+  const nv = (k, i, t) => `<button class="nv ${pg === k ? 'on' : ''}" data-act="tab" data-v="${k}" ${pg === k ? 'aria-current="page"' : ''}>${I[i]}${t}</button>`;
+  const ac = (a, i, t) => `<button class="nv" data-act="${a}">${I[i]}${t}</button>`;
+  return `<nav class="sb" data-p="s"><div class="brand"><img src="icon-192.png" alt="">${'<span>ตารางกะทีม</span>'}</div>
+    ${nv('cal', 'cal', 'ตารางกะ')}${nv('leave', 'umbrella', 'สิทธิ์วันหยุด')}${nv('sum', 'calcheck', 'สรุปวันทำงาน')}
+    ${ST.admin ? `<div class="grp"><div class="cap">ผู้ดูแล</div>${nv('hr', 'doc', 'ฟอร์มส่ง HR')}${nv('hol', 'flag', 'วันหยุดบริษัท')}${ac('pins', 'key', 'PIN ของทีม')}${ac('log', 'history', 'ประวัติการแก้')}</div>` : ''}
+    <div class="foot">${DEMO || TEST ? `<div class="cap" style="padding-top:0">${TEST ? 'ชุดทดลอง · ชีตสำเนา' : 'ข้อมูลตัวอย่าง'}</div>` : ''}<button class="nv" data-act="refresh" aria-label="โหลดใหม่">${I.sync}<span class="upd"><span>${ST.stale ? (ST.off || ST.waiting === 'net' ? 'ข้อมูลเดิม กดโหลดใหม่' : 'กำลังโหลด') : ST.at ? `อัปเดต ${new Date(ST.at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}` : 'โหลดใหม่'}</span></span></button>
+    <button class="nv" data-act="theme" data-v="${isDark() ? 'light' : 'dark'}">${I[isDark() ? 'sun' : 'moon']}${isDark() ? 'โหมดสว่าง' : 'โหมดมืด'}</button>
+    <button class="nv" data-act="dkMe" style="min-height:52px;padding:0 8px">${av(ST.me)}${esc(ST.me)}</button></div></nav>`;
+}
+function dkMeSheet() {
+  const it = (act, i, t, d) => `<button data-act="${act}"><span class="kic">${I[i]}</span><span class="grow"><div class="d">${t}</div>${d ? `<div class="why">${d}</div>` : ''}</span>${chev}</button>`;
+  return `<div style="display:flex;align-items:center;gap:12px">${av(ST.me, 'lg')}<div class="grow"><h3>${esc(ST.me)}</h3><div class="why">${ST.admin ? 'ผู้ดูแล ลงแทนคนอื่นได้' : 'สมาชิกทีม'}</div></div></div>
+    <div class="menu" style="box-shadow:none;padding:0;margin:8px 0 0">${it('look', isDark() ? 'moon' : 'sun', 'โหมดหน้าจอ', MODES[LS.get('theme') || ''])}${DEMO ? it('sim', 'sync', 'ลองสถานการณ์', 'เน็ตหลุด หรือมีคนแก้ตัดหน้า') : ''}${it('photo', 'camera', 'เปลี่ยนรูปโปรไฟล์', '')}
+      ${it('pinchg', 'lock', 'เปลี่ยน PIN', '')}${installEvt ? it('installNow', 'pc', 'ติดตั้งเป็นโปรแกรมบนคอม', 'มีไอคอนและหน้าต่างของตัวเอง') : ''}${it('logout', 'out', 'ออกจากระบบ', '')}</div>
+    <p class="small muted" style="text-align:center;margin:8px 0 0">เวอร์ชัน ${VERSION}</p>`;
+}
+
+// ---------- month ----------
+// company holidays of the loaded years: day -> name
+function holNames() {
+  const out = {};
+  Object.values(ST.lvCache).forEach(L => (L.reports[0] ? L.reports[0].ents : []).forEach(e => { if (e.kind === 'hol' && e.n != null) out[e.n] = e.name; }));
+  return out;
+}
+// one line per shift / leave kind, regular days off last: "เช้า  A B C"
+function dkLines(r) {
+  const by = {};
+  r.cols.forEach((k, i) => { const s = r.st[i]; if (kindOf(s)) (by[s] = by[s] || []).push(k); });
+  const rank = s => ({ am: 0, pm: 1, leave: 2, off: 3 })[kindOf(s)];
+  return Object.keys(by).sort((a, b) => rank(a) - rank(b)).map(s => `<span class="gb ${SCLS[s] || 's-none'}"><b>${esc(SHORT[s] || s)}</b>${by[s].map(k =>
+    `<span class="${k === ST.me ? 'me' : ''}">${esc(k)}${r.doc === k ? ic('doc') : ''}</span>`).join('')}</span>`).join('');
+}
+function dkCal(o) {
+  const D = ST.D, { y, m } = ST.cal, n0 = today(), H = holNames();
+  const first = monthStart(y, m), last = monthStart(y, m + 1) - 1, start = first - (wd(first) + 6) % 7, end = last + (7 - wd(last)) % 7;
+  const d0 = D.days[0][0], d1 = D.days[D.days.length - 1][0];
+  const canPrev = (D.histFirst != null ? Math.min(D.histFirst, d0) : d0) < first, canNext = d1 > last;
+  const inTeam = D.cols.includes(ST.me), mine = !o && ST.cal.dmode === 'me' && inTeam, live = o && !o.done;
+  const plan = live && o.t === 'book' ? bookPlan(o) : {};
+  const fresh = new Set(o && o.done ? (o.done.changes || []).map(c => dmyIn(c.date)) : []);
+  let h = `<div class="top"><button class="icobtn" data-act="calMove" data-v="-1" ${canPrev ? '' : 'disabled'} aria-label="เดือนก่อน">${I.left}</button><div class="mname">${MON[m]} ${y}</div>
+    <button class="icobtn" data-act="calMove" data-v="1" ${canNext ? '' : 'disabled'} aria-label="เดือนถัดไป">${I.right}</button>
+    <button class="btn sm" data-act="calToday">วันนี้</button>
+    ${o || !inTeam ? '' : `<div class="seg"><button class="${mine ? '' : 'on'}" data-act="calMode" data-v="team">ทั้งทีม</button><button class="${mine ? 'on' : ''}" data-act="calMode" data-v="me">ของฉัน</button></div>`}
+    ${o || !(D.people.includes(ST.me) || ST.admin) ? '' : `<button class="btn pri" data-act="book" ${inTeam ? '' : 'style="margin-left:auto"'}>${I.plus}ลงวันหยุด</button>`}
+    ${live ? `<div class="tip" role="status">${ic('info', 's')}<span>${esc(dkTip(o))}</span></div>` : ''}</div>`;
+  if ((ST.off || ST.waiting === 'net') && ST.at == null) h += alertBox('warn', 'ออฟไลน์ แสดงข้อมูลล่าสุดที่โหลดไว้');
+  h += `<div class="mg ${live ? 'choose' : ''}">${calDow}`;
+  for (let n = start; n <= end; n++) {
+    const r = ST.byDay[n], s = r ? stOf(n, ST.me) : null, it = live && o.t === 'book' ? o.items[n] : null, p = plan[n] || {}, pick = live ? dkPicked(o, n, it, p) : null;
+    const cls = ['mc', n < first || n > last ? 'out' : '', n === n0 ? 'today' : '', n < n0 ? 'past' : '', !o && n === ST.cal.sel ? 'sel' : '',
+      mine && r ? 'mine ' + (SCLS[s] || '') : '', pick ? pick[0] : '', live && !dkCan(o, n) ? 'no' : '', fresh.has(n) ? 'fresh' : ''].filter(Boolean).join(' ');
+    const mates = mine && r ? r.cols.filter((k, i) => k !== ST.me && kindOf(r.st[i]) === 'leave') : [];
+    const body = !r ? '' : mine ? `<span class="big">${esc(NICE[s] || s || '')}</span>${shiftTime(s) ? `<span class="tiny">${esc(shiftTime(s))}</span>` : ''}${r.doc === ST.me ? '<span class="tiny">รวมเอกสาร</span>' : ''}${mates.length ? `<span class="tiny">ลา: ${mates.map(esc).join(', ')}</span>` : ''}`
+      : dkLines(r);
+    h += `<button class="${cls}" ${r ? `data-act="dkDay" data-n="${n}"` : 'disabled'} title="${esc(dLong(n))}${H[n] ? ' · ' + esc(H[n]) : ''}"><span class="h"><span class="n">${dt(n).getUTCDate()}</span>
+      ${pick && pick[1] ? '' : H[n] ? `<span class="hn">${esc(H[n])}</span>` : ''}${pick && pick[1] ? `<span class="tagx">${esc(pick[1])}</span>` : r && r.warn && !r.old ? `<span class="warn" title="${esc(r.warn)}">${I.warn}</span>` : ''}</span>${body}</button>`;
+  }
+  h += `</div><div class="legend dl">${mine ? '' : `<span class="s-doc" style="color:var(--muted)">${ic('doc', 's')}รวมเอกสาร</span>${inTeam ? '<span><u style="font-weight:600;color:var(--ink)">ขีดเส้นใต้</u>คุณ</span>' : ''}`}<span style="color:var(--bad)">${ic('warn', 's')}<span class="muted">กะวันนั้นขาดคนหรือเกิน</span></span></div>`;
+  setTimeout(() => loadOldMonth(y, m), 0);
+  return h;
+}
+// picked day in the month: [class, label]
+function dkPicked(o, n, it, p) {
+  if (o.t === 'book') return it ? (it.cancel ? ['cx', 'ยกเลิก'] : [p.adv ? 'pk adv' : 'pk', KSHORT[it.kind]]) : o.want === n ? ['pk', 'เลือกประเภท'] : null;
+  const A = ACTS[o.type], a = fromIso(o.from), b = fromIso(o.to);
+  if (A.two) return n === a ? ['pk', o.type === 'moveOff' ? 'มาทำ' : 'วันที่ 1'] : n === fromIso(o.from2) ? ['pk', o.type === 'moveOff' ? 'หยุดแทน' : 'วันที่ 2'] : null;
+  return n >= a && n <= b ? ['pk', ''] : null;
+}
+function dkCan(o, n) {
+  const r = ST.byDay[n];
+  if (!r || r.old || n < today()) return false;
+  return o.t !== 'book' || !!o.items[n] || ['am', 'pm', 'leave'].includes(kindOf(stOf(n, o.a)));
+}
+function dkTip(o) {
+  if (o.direct) return 'คลิกวันที่ลงหยุดไว้วันอื่น ถ้าจะยกเลิกพร้อมกัน';
+  if (o.t === 'book') return o.want != null ? `จะหยุด ${dDay(o.want)} เลือกประเภททางขวา` : o.type ? `คลิกวันที่${o.a === ST.me ? 'คุณ' : ` ${o.a} `}จะหยุด ${o.ref ? `1 วัน ด้วยสิทธิ์ที่เลือก คลิกวันอื่นคือย้าย` : `(${KL[o.type][1]}) คลิกซ้ำคือไม่เลือก`}` : 'เลือกประเภทวันหยุดทางขวา แล้วคลิกวันในปฏิทิน';
+  const A = ACTS[o.type];
+  if (A.friend && !o.b) return 'เลือกเพื่อนทางขวาก่อน แล้วคลิกวันในปฏิทิน';
+  if (A.two) return `คลิกวันในปฏิทิน: ${A.two[o.nx === 'from2' ? 1 : 0]}`;
+  return o.anchor ? 'คลิกวันสุดท้าย ถ้าหลายวัน' : 'คลิกวันในปฏิทิน ถ้าหลายวันให้คลิกวันแรกแล้ววันสุดท้าย';
+}
+function dkDay(n) {
+  const o = panelOv();
+  if (o && o.saving) return toast('กำลังบันทึก รอสักครู่');
+  if (o && !o.done) return o.t === 'book' ? bookTap(o, n) : dkActTap(o, n);
+  ST.ov = ST.ov.filter(x => !isPanel(x));
+  ST.cal.sel = n; render();
+}
+function dkActTap(o, n) {
+  if (n < today()) return toast('วันที่ผ่านไปแล้ว แก้ในแอปไม่ได้');
+  if (ACTS[o.type].two) { const f = o.nx === 'from2' ? 'from2' : 'from'; o[f] = iso(n); o.nx = f === 'from' ? 'from2' : 'from'; }
+  else if (o.anchor && n >= fromIso(o.from)) { o.to = iso(n); o.anchor = false; }
+  else { o.from = o.to = iso(n); o.anchor = true; }
+  render();
+}
+
+// another month: the booking panel counts the entitlements of that year
+async function dkMonth() {
+  const o = wide() ? panelOv() : null;
+  render();
+  if (!o || o.t !== 'book' || o.done || o.y === ST.cal.y) return;
+  o.y = ST.cal.y; render();
+  await ensureLeave(o.y).catch(e => toast(e.message, true)); render();
+}
+
+// ---------- right panel ----------
+function dkPanel(o) {
+  if (o && o.t === 'book') return dkBook(o);
+  if (o) return dkAct(o);
+  const n = ST.cal.sel != null && ST.byDay[ST.cal.sel] ? ST.cal.sel : today(), r = ST.byDay[n], n0 = today(), D = ST.D, me = ST.me;
+  let h = dayHtml(n);
+  if (r && !r.old && n >= n0 && (D.people.includes(me) || ST.admin)) {
+    const q = (a, i, t) => `<button data-act="act:${a}">${I[i]}${t}</button>`, kd = kindOf(stOf(n, me)), work = ['am', 'pm'].includes(kd), all = ST.admin;
+    const list = [(work || all) && q('swap', 'swap', 'สลับกะ'), (kd === 'am' || all) && q('doc', 'doc', 'รวมเอกสารแทน'), (kd === 'off' || all) && q('workOff', 'bag', 'มาทำงานวันหยุด'),
+      (kd === 'off' || all) && q('moveOff', 'cal', 'ย้ายวันหยุด'), (kd === 'off' || all) && q('swapOff', 'calswap', 'แลกวันหยุด'), all && q('other', 'pencil', 'เปลี่ยนสถานะ'), all && q('reset', 'undo', 'คืนคิวปกติ')].filter(Boolean);
+    if (list.length) h += `<div class="sect">แก้กะวันนี้</div><div class="quick">${list.join('')}</div>`.replace('แก้กะวันนี้', n === n0 ? 'แก้กะวันนี้' : `แก้กะ ${esc(dDay(n))}`);
+  }
+  if (D.cols.includes(me)) {
+    const rp = repOf(me, D.leave.year), up = myLeaveRanges(me, n0, D.days[D.days.length - 1][0]).slice(0, 4);
+    h += `<div class="sect">วันหยุดของฉัน<button class="more" data-act="tab" data-v="leave">ดูสิทธิ์</button></div><div class="card rows">
+      ${rp ? `<div class="it"><div class="total grow"><span class="num">${rp.left}</span><div><div class="d">วันที่ใช้ได้ตอนนี้</div><div class="why">ปี ${D.leave.year}${soonOf(rp) ? ` · จะได้อีก ${soonOf(rp)} วัน` : ''}</div></div></div></div>` : ''}
+      ${up.map(g => rangeRow(me, g, true)).join('') || '<div class="it muted">ยังไม่ได้ลงวันหยุดไว้</div>'}</div>`;
+  }
+  return { key: 'day' + n, body: h };
+}
+// the check runs by itself whenever something that matters changed
+function dkCheck(o) {
+  const A = o.t === 'act' ? ACTS[o.type] : null, req = A ? actReq(o) : bookReq(o);
+  const sig = JSON.stringify(Object.assign({}, req, { reason: '', hrNote: '' })) + (here(ST.D) ? ST.ver : '');
+  if (o.sig === sig) return;
+  o.sig = sig; clearTimeout(o.tm);
+  if (o.preview) o.last = o.preview;
+  o.preview = null; o.err = ''; o.checking = false;
+  const plan = A ? {} : bookPlan(o), bad = Object.keys(plan).find(n => plan[n].err || plan[n].wait);
+  const ready = A ? (!A.friend || o.b) && (!A.two || (o.from && o.from2)) : req.items.length && !bad;
+  if (bad && plan[bad].err) o.err = plan[bad].err;
+  if (!ready) { o.last = null; if (bad && plan[bad].wait) o.sig = ''; return setTimeout(() => { if (panelOv() === o) render(); }, 0); }
+  if (here(ST.D)) {
+    try { const x = tryHere(ST.D, A ? 'submitChange' : 'submitBatch', [req, false]); if (x) { o.preview = x.res; o.last = null; return; } } catch (e) { o.err = e.message; o.last = null; return; }
+  }
+  o.checking = true;
+  o.tm = setTimeout(async () => {
+    let pv = null, err = '';
+    try { pv = await api(A ? 'submitChange' : 'submitBatch', req, false); } catch (e) { err = e.message; }
+    if (o.sig !== sig || !ST.ov.includes(o)) return;                        // something else was picked meanwhile
+    o.checking = false; o.preview = pv; o.err = err; o.last = null; render();
+  }, 150);
+  setTimeout(() => { if (panelOv() === o && o.sig === sig) render(); }, 0);
+}
+function dkResult(o) {
+  if (o.err) return alertBox('bad', esc(o.err));
+  if (o.preview) return previewHtml(o.preview);
+  return o.checking ? (o.last ? `<div class="old">${previewHtml(o.last)}</div>` : '<div class="spin"></div>') : '';
+}
+const dkHead = (t, sub) => `<div class="ovhd"><button class="icobtn" data-act="closeOv" aria-label="ปิด">${I.x}</button><h1>${esc(t)}${sub ? `<div class="small muted">${esc(sub)}</div>` : ''}</h1></div>`;
+const reasonBox = (o, k) => `<div class="fld"><label>หมายเหตุ <span class="muted small" style="font-weight:400">(ไม่บังคับ)</span></label><input type="text" value="${esc(o.reason)}" data-in="${k}" placeholder="เช่น ไปต่างจังหวัด"></div>`;
+const canSave = o => !!(o.preview && o.preview.changes.length) && !o.saving;
+function dkBook(o) {
+  if (o.done) { const x = bookDone(o); return { key: 'done', body: x.main, foot: '<button class="btn pri" data-act="closeOv">เสร็จ</button>' }; }
+  const D = ST.D, r = repOf(o.a, o.y), ns = Object.keys(o.items).map(Number).sort((a, b) => a - b), plan = bookPlan(o);
+  const add = ns.filter(n => !o.items[n].cancel), onlyCx = ns.length > 0 && !add.length;
+  let h = dkHead(onlyCx ? 'ยกเลิกวันหยุด' : 'ลงวันหยุด', o.a !== ST.me ? `ของ ${o.a}` : '');
+  if (ST.admin && !o.direct) h += `<div class="ppick" style="${D.people.length === 4 ? 'grid-template-columns:repeat(4,minmax(0,1fr))' : pcols(D.people.length)}">${D.people.map(k => `<button class="up ${k === o.a ? 'on' : ''}" data-act="bkWho" data-v="${esc(k)}">${av(k, 'sm')}${esc(k)}</button>`).join('')}</div>`;
+  if (!o.direct) {
+    const left = t => t.free ? t.extra : t.left > 0 ? `เหลือ ${t.left} วัน` : t.soon ? `จะได้อีก ${t.soon} วัน` : 'ไม่เหลือ';
+    h += `<div class="step" style="margin-top:0">ประเภท <span class="muted small" style="font-weight:400">สิทธิ์ปี ${o.y}</span></div>` + (!r ? (o.y > D.leave.year + 1 || (o.y > D.leave.year && !D.leaveNext) ? alertBox('info', `ปี ${o.y} ยังลงสิทธิ์ไม่ได้`) : '<div class="spin"></div>')
+      : o.type ? bookTypes(o).filter(x => x.k === o.type).map(x => `<button class="ty one ${KL[x.k][2]}" data-act="bkType" data-v="${x.k}">${kicon(x.k)}<div class="grow"><div class="a">${esc(KL[x.k][1])}</div><div class="b">${esc(o.ref ? `ใช้สิทธิ์${refTxt(o.ref)}` : left(x))}</div></div><span class="chg1">${o.ref ? 'เปลี่ยน' : 'เปลี่ยน / เพิ่มแบบอื่น'}</span></button>`).join('')
+      : `<div class="types">${bookTypes(o).map(x => `<button class="ty ${o.type === x.k ? 'on' : ''}" data-act="bkType" data-v="${x.k}" ${!x.free && x.left <= 0 && !x.soon && o.type !== x.k ? 'disabled' : ''}>${kicon(x.k)}<div class="grow"><div class="a">${esc(KL[x.k][1])}</div><div class="b">${esc(left(x))}</div></div></button>`).join('')}</div>`);
+  }
+  h += `<div class="step">${onlyCx ? 'วันที่จะยกเลิก' : 'วันที่เลือก'}</div>` + (ns.length ? `<div class="card rows">${ns.map(n => {
+    const it = o.items[n], p = plan[n] || {};
+    return `<div class="it">${it.cancel ? `<span class="kic s-docx">${I.x}</span>` : kicon(it.kind)}<div class="grow"><div class="d">${esc(dDay(n))}</div>
+      <div class="why">${it.cancel ? `ยกเลิก${esc(it.was)}` : esc(KL[it.kind][1])}${p.ref && it.kind !== 'bday' ? ` · สิทธิ์${esc(refTxt({ name: p.refName, n: p.refN }))}` : ''}${p.adv ? ' · ล่วงหน้า' : ''}</div></div>
+      ${ns.length > 1 || !o.direct ? `<button class="xbtn" data-act="bkDel" data-n="${n}" aria-label="เอา ${esc(dDay(n))} ออก">${I.x}</button>` : ''}</div>`;
+  }).join('')}</div>` : `<div class="note" style="margin-top:0">${o.ref ? 'ยังไม่ได้เลือก คลิกวันที่จะหยุดในปฏิทิน' : 'ยังไม่ได้เลือก คลิกวันในปฏิทินได้หลายวัน'}</div>`);
+  if (o.adv) h += `<button class="tap" style="display:flex;align-items:center;gap:12px;margin-top:12px;min-height:44px" data-act="bkAdv"><span class="grow"><div class="d">หยุดล่วงหน้า</div><div class="why">HR อนุมัติให้ใช้สิทธิ์ก่อนวันที่ได้จริง</div></span><span class="tog on"></span></button>`;
+  if (add.some(n => stOf(n, o.a) === 'บ่าย')) h += `<div class="fld"><label>ใครเข้ากะบ่ายแทน</label><select data-ch="bkCover">${coverOpts(o)}</select></div>`;
+  h += dkResult(o);
+  if (add.some(n => (plan[n] || {}).adv)) h += `<div class="fld"><label>HR อนุมัติโดย <span class="muted small" style="font-weight:400">(ไม่บังคับ)</span></label><input type="text" value="${esc(o.hrNote)}" data-in="bkHr"></div>`;
+  if (add.length) h += reasonBox(o, 'bkReason');
+  const txt = [add.length ? `บันทึก ${add.length} วัน` : '', ns.length > add.length ? `ยกเลิก ${ns.length - add.length} วัน` : ''].filter(Boolean).join(' · ');
+  return { key: 'book', body: h, foot: `<button class="btn" style="flex:0 0 auto" data-act="closeOv">${o.direct ? 'ไม่ยกเลิก' : 'ปิด'}</button><button class="btn ${onlyCx ? 'bad' : 'pri'}" data-act="bkSave" ${canSave(o) ? '' : 'disabled'}>${I.check}${onlyCx ? 'ยืนยันยกเลิก' : txt || 'บันทึก'}</button>` };
+}
+function dkAct(o) {
+  const x = actHtml(o);
+  if (o.done) return { key: 'done', body: x.main, foot: '<button class="btn pri" data-act="closeOv">เสร็จ</button>' };
+  return { key: 'act', body: x.main, foot: `<button class="btn" style="flex:0 0 auto" data-act="closeOv">ปิด</button><button class="btn pri" data-act="actSave" ${canSave(o) ? '' : 'disabled'}>${I.check}บันทึก</button>` };
+}
+
+// ---------- leave: everybody at once, details of the chosen person below ----------
+function dkLeave() {
+  const D = ST.D, y = ST.lv.y, L = leaveOf(y), who = ST.lv.who, years = [D.leave.year].concat(D.leaveNext ? [D.leaveNext.year] : []), fut = y > D.leave.year;
+  let h = `<div class="top"><h1>สิทธิ์วันหยุด</h1>${years.length > 1 ? `<div class="seg">${years.map(x => `<button class="${x === y ? 'on' : ''}" data-act="lvYear" data-v="${x}">ปี ${x}</button>`).join('')}</div>` : ''}</div>`;
+  if (!L) return h + '<div class="spin"></div>';
+  const sp = L.reports.some(r => r.counts.sp.on), used = x => (x.used || 0) + (x.booked || 0), cell = v => `<td>${v ? `<b>${v}</b>` : '<span class="z">0</span>'}</td>`;
+  const left = c => fut ? c.left + c.soon : c.left;
+  h += `<div class="card"><div class="tbx"><table class="tb"><tr><th>${fut ? `ที่จะได้ในปี ${y}` : 'ที่ใช้ได้ตอนนี้'}</th><th>พักร้อน</th><th>นักขัตฤกษ์</th>${sp ? '<th>วันหยุดพิเศษ</th>' : ''}<th>วันเกิด</th><th>หยุดแทน</th><th>รวม</th>${fut ? '' : '<th>จะได้อีก</th>'}<th>ใช้และลงไว้แล้ว</th><th>ลาป่วยไปแล้ว</th><th>ลากิจไปแล้ว</th></tr>
+    ${L.reports.map(r => { const c = r.counts, ks = ['vac', 'hol'].concat(sp ? ['sp'] : [], ['bday', 'wo']);
+      return `<tr class="go ${r.name === who ? 'on' : ''}" data-act="lvWho" data-v="${esc(r.name)}"><td><button data-act="lvWho" data-v="${esc(r.name)}" style="min-height:40px">${av(r.name, 'sm')}<b>${esc(r.name)}</b></button></td>${ks.map(k => cell(left(c[k]))).join('')}<td><b style="color:var(--pri)">${ks.reduce((s, k) => s + left(c[k]), 0)}</b></td>${fut ? '' : cell(soonOf(r))}
+        <td>${ks.reduce((s, k) => s + used(c[k]), 0)}</td><td>${used(c.sick)} / ${L.rules.sickMax}</td><td>${used(c.pers)} / ${L.rules.persFree}</td></tr>`; }).join('')}</table></div></div>`;
+  const P = leaveParts(who, y);
+  if (!P) return h;
+  return h + `<div style="display:flex;align-items:center;gap:12px;margin:12px 4px 8px">${av(who)}<h1 style="font-size:var(--t2);margin:0">${esc(who)}</h1></div>${P.alerts}<div class="cols3"><div><div class="sect">วันหยุดที่เหลือ</div>${P.have}</div><div><div class="sect">ลงไว้แล้ว</div>${P.up}</div><div><div class="sect">ลาที่ใช้ไปแล้ว</div>${P.leave}${P.past ? `<div class="sect">ใช้ไปแล้ว</div>${P.past}` : ''}</div></div>`;
+}
+
+// ---------- summary: days per person in a period ----------
+const SUMC = ['เช้า', 'บ่าย', 'หยุด', 'พักร้อน', 'หยุดนักขัตฤกษ์', 'หยุดพิเศษ', 'วันเกิด', 'สลับวันหยุด', 'ลาป่วย', 'ลากิจ', 'wo', 'doc'];
+function sumPeriods() {
+  const n0 = today(), d = dt(n0), y = d.getUTCFullYear(), m = d.getUTCMonth(), cm = m - (d.getUTCDate() < 26 ? 1 : 0), out = [];
+  const mon = (k, t) => { const a = monthStart(y, m + k), b = monthStart(y, m + k + 1) - 1; out.push([a, b, t, `${MON[dt(a).getUTCMonth()]} ${yOf(a)}`]); };
+  const cyc = (k, t) => { const a = monthStart(y, cm + k) + 25, b = monthStart(y, cm + k + 1) + 24; out.push([a, b, t, `${dShort(a)} – ${dShort(b)}`]); };
+  mon(-1, 'เดือนที่แล้ว'); mon(0, 'เดือนนี้'); cyc(-1, 'รอบ 26–25 ที่แล้ว'); cyc(0, 'รอบ 26–25 นี้'); cyc(1, 'รอบ 26–25 หน้า');
+  const last = ST.D.days[ST.D.days.length - 1][0];
+  return out.filter(p => p[0] <= last).concat([[monthStart(y, 0), Math.min(last, monthStart(y + 1, 0) - 1), 'ทั้งปี', String(y)]]);
+}
+function dkSum() {
+  const ps = sumPeriods(), S = ST.sum = ST.sum || { i: 1 }, p = ps[S.i] || ps[0], key = p[0] + '|' + p[1] + '|' + ST.ver;
+  let h = `<div class="top"><h1>สรุปวันทำงาน</h1></div><div class="pills">${ps.map((x, i) => `<button class="${x === p ? 'on' : ''}" data-act="dkSum" data-v="${i}"><b>${esc(x[2])}</b>${esc(x[3])}</button>`).join('')}</div>`;
+  if (S.key !== key) {
+    S.key = key; S.d = null; S.err = '';
+    api('getHistory', iso(p[0]), iso(p[1])).then(d => { if (S.key === key) S.d = d; }).catch(e => { if (S.key === key) S.err = e.message; }).finally(() => { if (dkPage() === 'sum' && wide()) render(); });
+  }
+  if (S.err) return h + alertBox('bad', esc(S.err));
+  if (!S.d) return h + '<div class="spin"></div>';
+  if (!S.d.days.length) return h + '<div class="card empty">ไม่มีข้อมูลช่วงนี้</div>';
+  const cnt = S.d.cols.map((k, i) => SUMC.map(c => S.d.days.filter(([, st, , lock, , doc]) => c === 'doc' ? doc === k : c === 'wo' ? ['เช้า', 'บ่าย'].includes(st[i]) && String(lock[i]).includes(ST.D.workoffTag)
+    : st[i] === c || (c === 'สลับวันหยุด' && st[i] === 'หยุดชดเชย')).length));
+  const show = SUMC.map((c, j) => j < 3 || cnt.some(r => r[j])), name = c => c === 'wo' ? 'มาทำงานวันหยุด' : c === 'doc' ? 'รวมเอกสาร' : NICE[c] || SHORT[c] || c;
+  const a = S.d.days[0][0], b = S.d.days[S.d.days.length - 1][0];
+  return h + `<div class="card"><h2>${esc(dDay(a))} – ${esc(dDay(b))} ${yOf(b)}</h2><div class="why" style="margin-bottom:8px">${S.d.days.length} วัน${b < p[1] || a > p[0] ? ' (เท่าที่มีในตาราง)' : ''} นับทั้งที่ผ่านไปแล้วและที่ลงไว้ล่วงหน้า</div>
+    <div class="tbx"><table class="tb"><tr><th>ชื่อ</th><th>วันที่เข้างาน</th>${SUMC.map((c, j) => show[j] ? `<th>${esc(name(c))}</th>` : '').join('')}</tr>
+    ${S.d.cols.map((k, i) => `<tr><td>${av(k, 'sm')}<b>${esc(k)}</b></td><td><b style="color:var(--pri)">${cnt[i][0] + cnt[i][1]}</b></td>${cnt[i].map((v, j) => show[j] ? `<td>${v ? `<b>${v}</b>` : '<span class="z">0</span>'}</td>` : '').join('')}</tr>`).join('')}</table></div></div>`;
+}
+
+// ---------- HR form (admin) ----------
+const hrMonthOf = k => { const d = dt(today()), x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + k, 1)); return [x.getUTCFullYear(), x.getUTCMonth() + 1]; };
+function dkHr() {
+  const H = ST.hr = ST.hr || { k: 1, info: null, edit: false, msg: '', err: '' }, [y, m] = hrMonthOf(H.k), key = `${y}-${m}|${ST.at}`;
+  let h = `<div class="top"><h1>ฟอร์มส่ง HR</h1></div><div class="pills">${[-1, 0, 1, 2].map(k => { const [a, b] = hrMonthOf(k), p = b === 1 ? 12 : b - 1;
+    return `<button class="${k === H.k ? 'on' : ''}" data-act="dkHr" data-v="${k}"><b>${MON[b - 1]} ${a + 543}</b>26 ${MONS[p - 1]} – 25 ${MONS[b - 1]}${k === 1 ? ` · ส่งภายใน 20 ${MONS[p - 1]}` : ''}</button>`; }).join('')}</div>`;
+  if (H.key !== key) {
+    H.key = key; H.d = null; H.err = '';
+    api('getHrForm', y, m).then(d => {
+      if (H.key !== key) return;
+      H.d = d; H.info = H.info || { maker: d.maker, people: {} };
+      d.people.forEach(p => { if (!H.info.people[p.name]) H.info.people[p.name] = { full: p.full, nick: p.nick, pos: p.pos }; });
+    }).catch(e => { if (H.key === key) H.err = e.message; }).finally(() => { if (dkPage() === 'hr' && wide()) render(); });
+  }
+  if (!H.d) return h + (H.err ? alertBox('bad', esc(H.err)) : '<div class="spin"></div>');
+  const d = H.d, nf = H.info, chipOf = c => { const x = d.codes.find(z => z.code === c); return `<span class="hc ${x && x.color ? '' : 'hc-' + esc(x ? x.def : c)}" ${x && x.color ? `style="background:${esc(x.color)}"` : ''}>${esc(c)}</span>`; };
+  const ms = [...new Set(d.dates.map(n => dt(n).getUTCMonth()))], out = n => n > d.to ? 'outd' : '';
+  h += `<div class="card">${d.missing ? alertBox('warn', `ยังไม่มีตารางวันที่ ${esc(dDay(d.missing[0]))} – ${esc(dDay(d.missing[1]))} ช่องนั้นจะว่างในไฟล์`) : ''}<div class="tbx"><table class="hrt"><tr><th rowspan="2" style="text-align:left">ชื่อเล่น</th>${ms.map(x => `<th class="mon" colspan="${d.dates.filter(n => dt(n).getUTCMonth() === x).length}">${MON[x]}</th>`).join('')}<th rowspan="2">หมายเหตุ</th></tr>
+    <tr>${d.dates.map(n => `<th class="${wd(n) === 0 ? 'sun' : ''} ${out(n)}">${dt(n).getUTCDate()}<br>${DOW[wd(n)]}</th>`).join('')}</tr>
+    ${d.people.map(p => `<tr><td class="who">${esc(nf.people[p.name].nick || p.name)}</td>${p.codes.map((c, j) => `<td class="${out(d.dates[j])}">${c ? chipOf(c) : ''}</td>`).join('')}<td class="rem">${esc(p.remark)}</td></tr>`).join('')}</table></div>
+    <div class="legend" style="margin:12px 0 0">${d.legend.filter(([c]) => d.people.some(p => p.codes.includes(c))).map(([c, l]) => `<span>${chipOf(c)}${esc(l)}</span>`).join('')}</div></div>
+    <div class="card"><div style="display:flex;align-items:center;gap:12px;margin-bottom:8px"><h2 class="grow" style="margin:0">ชื่อในฟอร์ม</h2><button class="btn sm" data-act="dkHrEdit">${H.edit ? 'เสร็จ' : I.pencil + 'แก้ไข'}</button></div>`;
+  const f = (k, f1, v, t) => `<input type="text" data-in="hrf" data-k="${esc(k)}" data-f="${f1}" value="${esc(v)}" aria-label="${t}">`;
+  h += H.edit ? `<div class="nmgrid"><span></span><span class="why">ชื่อ-สกุล</span><span class="why">ชื่อเล่น</span><span class="why">ตำแหน่ง</span>${d.people.map(p => { const x = nf.people[p.name]; return `<b>${esc(p.name)}</b>${f(p.name, 'full', x.full, 'ชื่อ-สกุล')}${f(p.name, 'nick', x.nick, 'ชื่อเล่น')}${f(p.name, 'pos', x.pos, 'ตำแหน่ง')}`; }).join('')}<b>จัดทำโดย</b>${f('', 'maker', nf.maker, 'จัดทำโดย')}</div><p class="why">ระบบจำชื่อไว้ให้ตอนกดดาวน์โหลด</p>`
+    : `<div class="tbx"><table class="tb"><tr><th>ชื่อ-สกุล</th><th>ชื่อเล่น</th><th>ตำแหน่ง</th><th>หยุดประจำ</th></tr>${d.people.map(p => { const x = nf.people[p.name]; return `<tr><td>${esc(x.full)}</td><td>${esc(x.nick)}</td><td>${esc(x.pos)}</td><td>${esc(p.off)}</td></tr>`; }).join('')}</table></div><p class="why">จัดทำโดย ${esc(nf.maker || '–')}</p>`;
+  return h + `</div>${H.err ? alertBox('bad', esc(H.err)) : ''}${H.msg ? alertBox('ok', esc(H.msg)) : ''}<div style="display:flex;align-items:center;gap:16px"><button class="btn pri" data-act="dkHrGet" ${H.wait ? 'disabled' : ''}>${I.doc}${H.wait ? 'กำลังเตรียมไฟล์' : 'ดาวน์โหลด Excel ส่ง HR'}</button><span class="why">${esc(d.name)}</span></div>`;
+}
+async function dkHrGet() {
+  const H = ST.hr, d = H.d; if (H.wait) return; H.err = ''; H.msg = '';
+  if (!String(H.info.maker || '').trim()) { H.err = 'ใส่ชื่อ "จัดทำโดย" ก่อน'; H.edit = true; return render(); }
+  if (DEMO) { H.msg = 'หน้านี้เป็นตัวอย่าง เลยไม่มีไฟล์ Excel ให้ แอปจริงจะดาวน์โหลดฟอร์มเดือนนี้ลงเครื่อง'; return render(); }
+  H.wait = true; render();
+  try {
+    const r = await api('downloadHrForm', d.y, d.m, H.info), bin = atob(r.b64), u8 = Uint8Array.from(bin, c => c.charCodeAt(0)), a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([u8], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); a.download = r.name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    H.msg = 'ดาวน์โหลดแล้ว ดูในโฟลเดอร์ดาวน์โหลด';
+  } catch (e) { H.err = e.message; }
+  H.wait = false; render();
+}
+
+// ---------- company holidays (admin) ----------
+function dkHol() {
+  const y0 = ST.D.leave.year, E = ST.hol = ST.hol || { y: y0, rows: null, err: '', msg: '' };
+  let h = `<div class="top"><h1>วันหยุดบริษัท</h1><div class="seg">${[y0, y0 + 1].map(y => `<button class="${y === E.y ? 'on' : ''}" data-act="dkHolYear" data-v="${y}">ปี ${y}</button>`).join('')}</div></div>`;
+  if (!E.rows && !E.err && !E.wait) {
+    E.wait = true;
+    const y = E.y, L = leaveOf(y);
+    api('getHolidays', y).then(d => { if (ST.hol !== E || E.y !== y) return; E.rows = d.list; E.prev = d.prev; E.sp = L && L.reports[0] && L.reports[0].counts.sp.on ? L.reports[0].counts.sp.total : 0; E.old = holSig(E); })
+      .catch(e => { E.err = e.message; }).finally(() => { E.wait = false; if (dkPage() === 'hol' && wide()) render(); });
+  }
+  if (!E.rows) return h + (E.err ? alertBox('bad', esc(E.err)) : '<div class="spin"></div>');
+  h += `${E.msg ? alertBox('ok', esc(E.msg)) : ''}${E.copied ? alertBox('warn', 'คัดลอกวันและเดือนจากปีก่อนมาให้ วันพระและวันหยุดชดเชยเลื่อนทุกปี ตรวจกับประกาศ HR ก่อนบันทึก') : ''}
+    <div class="card" style="max-width:760px"><table class="tb"><tr><th style="width:184px">วันที่</th><th style="width:72px">วัน</th><th style="text-align:left">ชื่อวันหยุด</th><th style="width:60px"></th></tr>${E.rows.map((x, i) => { const n = fromIso(x.date);
+      return `<tr><td><input type="date" data-in="hlDate" data-i="${i}" min="${E.y}-01-01" max="${E.y}-12-31" value="${esc(x.date)}" aria-label="วันที่"></td><td>${n != null ? DOW[wd(n)] : ''}</td><td><input type="text" data-in="hlName" data-i="${i}" value="${esc(x.name)}" placeholder="เช่น วันขึ้นปีใหม่" aria-label="ชื่อวันหยุด"></td>
+        <td><button class="xbtn" data-act="dkHolDel" data-v="${i}" aria-label="ลบ ${esc(x.name)}">${I.x}</button></td></tr>`; }).join('')}</table>
+      ${E.rows.length ? '' : '<div class="empty">ยังไม่มีวันหยุดของปีนี้</div>'}
+      <div style="display:flex;gap:8px;margin-top:12px"><button class="btn sm" data-act="dkHolAdd">${I.plus}เพิ่มวันหยุด</button>${!E.rows.length && (E.prev || []).length ? `<button class="btn sm" data-act="dkHolCopy">ตั้งต้นจากปี ${E.y - 1}</button>` : ''}</div></div>
+    <div class="card" style="max-width:760px;display:flex;align-items:center;gap:16px"><div class="grow"><h2>วันหยุดพิเศษของทุกคน</h2><div class="why">จำนวนวันต่อคนในปี ${E.y} ใส่ 0 ถ้าไม่มี</div></div><input type="text" inputmode="numeric" maxlength="2" style="width:88px;text-align:center" data-in="hlSp" value="${esc(E.sp)}" aria-label="จำนวนวันหยุดพิเศษ"><span>วัน</span></div>
+    ${E.err ? `<div style="max-width:760px">${alertBox('bad', esc(E.err))}</div>` : ''}<div style="display:flex;gap:12px;align-items:center"><button class="btn pri" data-act="dkHolSave" ${holSig(E) === E.old ? 'disabled' : ''}>${I.check}บันทึกวันหยุดปี ${E.y}</button><span class="why" id="hlst">${holSig(E) === E.old ? '' : 'มีรายการที่ยังไม่ได้บันทึก'}</span></div>`;
+  return h;
+}
+const holSig = E => JSON.stringify([E.rows, String(E.sp)]);
+async function dkHolSave() {
+  const E = ST.hol, rows = E.rows.filter(x => x.date || x.name.trim()), bad = rows.find(x => !x.date), sp = String(E.sp).trim() || '0';
+  E.err = ''; E.msg = '';
+  if (bad) { E.err = `ยังไม่ได้ใส่วันที่ของ "${bad.name}"`; return render(); }
+  if (!/^\d+$/.test(sp)) { E.err = 'จำนวนวันหยุดพิเศษต้องเป็นตัวเลข'; return render(); }
+  try {
+    await api('saveHolidays', E.y, rows); await api('saveSpecial', E.y, +sp);
+    await refresh(true);
+    ST.hol = { y: E.y, rows: null, err: '', msg: `บันทึกวันหยุดปี ${E.y} แล้ว` };
+  } catch (e) { E.err = e.message; }
+  render();
+}
+// clicks that only exist on wide screens · true = handled
+function dkClick(act, v, n) {
+  const E = ST.hol;
+  switch (act) {
+    case 'dkDay': dkDay(n); return true;
+    case 'dkMe': openSheet(dkMeSheet()); return true;
+    case 'dkNx': panelOv().nx = v; render(); return true;
+    case 'dkSum': ST.sum = { i: +v }; render(); return true;
+    case 'dkHr': Object.assign(ST.hr, { k: +v, msg: '', err: '' }); render(); return true;
+    case 'dkHrEdit': ST.hr.edit = !ST.hr.edit; render(); return true;
+    case 'dkHrGet': dkHrGet(); return true;
+    case 'dkHolYear': ST.hol = { y: +v, rows: null, err: '', msg: '' }; render(); return true;
+    case 'dkHolAdd': E.rows.push({ date: '', name: '' }); E.msg = ''; render(); return true;
+    case 'dkHolDel': E.rows.splice(+v, 1); E.msg = ''; render(); return true;
+    case 'dkHolCopy': E.rows = E.prev.filter(x => x.date.slice(5) !== '02-29').map(x => ({ date: E.y + x.date.slice(4), name: x.name })); E.copied = true; render(); return true;
+    case 'dkHolSave': dkHolSave(); return true;
+  }
+  return false;
+}
+function dkInput(el) {
+  const k = el.dataset.in, E = ST.hol, H = ST.hr;
+  if (k === 'hrf') { if (el.dataset.f === 'maker') H.info.maker = el.value; else H.info.people[el.dataset.k][el.dataset.f] = el.value; return true; }
+  if (k === 'hlName') E.rows[+el.dataset.i].name = el.value; else if (k === 'hlSp') E.sp = el.value = el.value.replace(/\D/g, ''); else return k === 'hlDate';
+  const b = document.querySelector('[data-act=dkHolSave]'), dirty = holSig(E) !== E.old;
+  if (b) { b.disabled = !dirty; document.getElementById('hlst').textContent = dirty ? 'มีรายการที่ยังไม่ได้บันทึก' : ''; }
+  return true;
+}
+document.addEventListener('keydown', e => {
+  if (!wide() || ST.screen !== 'app' || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.key === 'Escape') { if (ST.sheet) closeSheet(); else if (ST.ov.length) closeOv(); return; }
+  if (['ArrowLeft', 'ArrowRight'].includes(e.key) && dkPage() === 'cal' && !ST.sheet && !(ST.ov.length && !isPanel(ST.ov[ST.ov.length - 1])) && !e.target.closest('input,select,textarea')) {
+    const b = document.querySelector(`.top [data-act=calMove][data-v="${e.key === 'ArrowLeft' ? -1 : 1}"]`); if (b && !b.disabled) b.click();
+  }
+});
+
+// ---------- typing a date by hand ----------
+// the browser reports a change at every digit (year "2" = year 0002) and drawing again there would lose the rest
+// -> wait until the person leaves the box or presses Enter · picking from the small calendar works at once as before
+const TYPED = { el: null, hold: false, down: false, t: 0,
+  // true = don't draw now, it will be drawn as soon as the typing / the click is over
+  wait() {
+    if (this.hold) return true;
+    if (this.el && !this.el.isConnected) this.el = null;
+    if (!this.el && !(this.down && wide())) return false;
+    this.hold = true;
+    if (!this.el) { clearTimeout(this.t); this.t = setTimeout(() => this.draw(), 1000); }    // the release may happen outside the window
+    return true;
+  } };
+(() => {
+  const isDate = e => e.target && e.target.matches && e.target.matches('input[type=date]');
+  const draw = TYPED.draw = () => {
+    if (!TYPED.hold || TYPED.el) return;
+    TYPED.hold = TYPED.down = false; clearTimeout(TYPED.t);
+    const key = focusKey(document.activeElement);
+    render(); if (ST.ov.length) renderOv();
+    const to = key.replace(/\|/g, '') && [...document.querySelectorAll('[data-in],[data-ch],[data-act]')].find(e => focusKey(e) === key);
+    if (to) to.focus({ preventScroll: true });
+  };
+  const finish = el => {
+    if (TYPED.el !== el) return;
+    TYPED.el = null;
+    if (el.value === el.defaultValue && !el.validity.badInput) { if (TYPED.hold) TYPED.t = setTimeout(draw, TYPED.down ? 1000 : 0); return; }
+    if (!el.value || +el.value.slice(0, 4) < 2000) el.value = el.defaultValue;      // half-typed date: keep the one before
+    TYPED.hold = true;                                                               // the button being clicked must not be redrawn under the mouse
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    TYPED.t = setTimeout(draw, TYPED.down ? 1000 : 0);
+  };
+  document.addEventListener('keydown', e => {
+    if (!isDate(e)) return;
+    if (e.key === 'Enter') return finish(e.target);
+    if (/^([0-9]|Backspace|Delete|Arrow(Up|Down))$/.test(e.key)) TYPED.el = e.target;
+  }, true);
+  document.addEventListener('change', e => { if (isDate(e) && TYPED.el === e.target) e.stopPropagation(); }, true);
+  document.addEventListener('focusout', e => { if (isDate(e)) finish(e.target); }, true);
+  document.addEventListener('pointerdown', e => { TYPED.down = true; if (TYPED.el && e.target === TYPED.el) TYPED.el = null; }, true);
+  ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => { TYPED.down = false; setTimeout(draw, 0); }, true));
+})();
+
+// ============================================================
+//   events (one delegated handler)
+// ============================================================
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]');
+  if (!el || el.disabled) return;
+  const act = el.dataset.act, v = el.dataset.v, n = el.dataset.n != null ? +el.dataset.n : null, o = ST.ov[ST.ov.length - 1];
+  if (act.startsWith('act:')) return actOpen(act.slice(4));
+  if (act.startsWith('dk')) return dkClick(act, v, n);
+  switch (act) {
+    case 'retry': ST.screen = 'app'; render(); return refresh();
+    case 'tab': ST.ov.forEach(x => { x.back = null; }); ST.tab = wide() && v === 'cal' ? 'home' : v; ST.ov = ST.ov.filter(x => !(isPanel(x) && x.done)); render(); window.scrollTo(0, 0); if (!['hr', 'hol'].includes(v)) freshen(); return;
+    case 'refresh': if (ST.q.length) { pump(); return svSheet(); } await refresh(); if (!ST.stale) toast('อัปเดตแล้ว'); return;
+    case 'who': ST.login.who = v; ST.login.pin = ''; ST.login.err = ''; return render();
+    case 'whoBack': ST.login.who = null; ST.login.err = ''; return render();
+    case 'key': return pinKey(v);
+    case 'day':
+      if (wide()) { ST.tab = 'home'; ST.ov = ST.ov.filter(x => !isPanel(x)); ST.cal.sel = n; ST.cal.y = yOf(n); ST.cal.m = dt(n).getUTCMonth(); return render(); }
+      return openSheet(dayHtml(n));
+    case 'closeSheet': return closeSheet();
+    case 'closeOv': return closeOv();
+    case 'calToday': { const t = today(); ST.cal.y = yOf(t); ST.cal.m = dt(t).getUTCMonth(); ST.cal.sel = t; return dkMonth(); }
+    case 'calMode': ST.cal[wide() ? 'dmode' : 'mode'] = v; return render();
+    case 'calMove': { const t = new Date(Date.UTC(ST.cal.y, ST.cal.m + +v, 1)); ST.cal.y = t.getUTCFullYear(); ST.cal.m = t.getUTCMonth(); return dkMonth(); }
+    case 'calSel': { ST.cal.sel = n; render(); const c = document.getElementById('daycard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    case 'lvWho': ST.lv.who = v; return render();
+    case 'lvYear': ST.lv.y = +v; await ensureLeave(+v).catch(err => toast(err.message, true)); return render();
+    case 'lvKind': return kindSheet(v);
+    case 'book': closeSheet(); return bookOpen(n);
+    case 'cancel': return cancelOpen(el.dataset.k, el.dataset.ns ? el.dataset.ns.split(',').map(Number) : [n]);
+    case 'bkWho': o.want = null; o.a = v; o.items = {}; o.type = null; o.ref = null; o.preview = null; renderOv(); await ensureLeave(o.y).catch(() => {}); return renderOv();
+    case 'useEnt': return useEnt(v, el.dataset.ref);
+    case 'bkType': o.type = o.type === v ? null : v; o.ref = null; renderOv(); if (o.type && o.want != null) { const w = o.want; o.want = null; if (!o.items[w]) return bookTap(o, w); } return;
+    case 'advYes': closeSheet(); o.adv = true; return bookTap(o, n);
+    case 'bkAdv': o.adv = !o.adv; if (!o.adv) { const p = bookPlan(o); Object.keys(p).forEach(k => { if (p[k].adv) delete o.items[k]; }); } return renderOv();
+    case 'bkMove': { const t = new Date(Date.UTC(o.y, o.m + +v, 1)); o.y = t.getUTCFullYear(); o.m = t.getUTCMonth(); renderOv(); await ensureLeave(o.y).catch(() => {}); return renderOv(); }
+    case 'bkTap': return bookTap(o, n);
+    case 'bkNext': return bookCheck(o);
+    case 'bkBack': o.step = 'pick'; o.err = ''; return renderOv();
+    case 'bkDel': delete o.items[n]; if (!Object.keys(o.items).length) { o.step = 'pick'; return renderOv(); } return bookCheck(o);
+    case 'bkSave': el.disabled = true; return bookSave(o);
+    case 'bkSeeCal': { closeOv(); ST.tab = 'cal'; ST.cal.y = yOf(n); ST.cal.m = dt(n).getUTCMonth(); ST.cal.sel = n; ST.cal.mode = 'me'; return render(); }
+    case 'actSet': o[el.dataset.f] = v; o.preview = null; if (el.dataset.f === 'a' && o.b === v) o.b = ''; return renderOv();
+    case 'actCheck': return actCheck(o);
+    case 'actEdit': o.preview = null; return renderOv();
+    case 'actSave': el.disabled = true; if (here(ST.D) && saveOn(o, 'submitChange', actReq(o))) return; o.saving = true; try { o.done = await api('submitChange', actReq(o), true); refresh(true); } catch (err) { o.err = err.message; o.preview = null; } o.saving = false; return renderOv();
+    case 'pins': { const x = { t: 'pins', list: null, pin: {}, adm: {}, del: '' }; openOv(x); return pinsLoad(x); }
+    case 'pinSave': return pinSave(o, el.dataset.k, false);
+    case 'pinDel': return pinSave(o, el.dataset.k, true);
+    case 'pinAdm': { const k = el.dataset.k, p = o.list.find(x => x.name === k); o.adm[k] = !((o.adm[k] != null) ? o.adm[k] : p.admin); return renderOv(); }
+    case 'log': { const x = { t: 'log', list: null }; openOv(x); return logLoad(x); }
+    case 'photo': return openOv({ t: 'photo', step: '', src: null, err: '' });
+    case 'phFace': return photoSave(o, 'av:' + v);
+    case 'phLetter': return photoSave(o, '');
+    case 'phBack': o.step = ''; o.src = null; return renderOv();
+    case 'phSave': el.disabled = true; return photoSave(o, cropOut(o));
+    case 'pinchg': return openOv({ t: 'pinchg', old: '', nw: '', nw2: '', err: '' });
+    case 'pcSave':
+      if (o.nw !== o.nw2) { o.err = 'PIN ใหม่ 2 ช่องไม่ตรงกัน'; return renderOv(); }
+      try { await api('changePin', o.old, o.nw); o.ok = true; LS.set('token', ST.token); } catch (err) { o.err = err.message; }
+      return renderOv();
+    case 'install': return openOv({ t: 'install' });
+    case 'installNow': if (installEvt) { installEvt.prompt(); installEvt = null; } return renderOv();
+    case 'pc': return openSheet(`<h3>ทำบนคอมพิวเตอร์</h3><p class="muted">เปิด Google Sheet แล้วไปที่เมนู <b>ตารางกะ</b></p>
+      <div><div class="it">เปลี่ยนวันหยุดประจำ</div><div class="it">ฟอร์มส่ง HR (Excel)</div><div class="it">วันหยุดบริษัท และวันหยุดพิเศษ</div><div class="it">ย้อนหลัง และรายงาน</div></div>
+      <button class="btn full" style="margin-top:16px" data-act="closeSheet">ปิด</button>`);
+    case 'svOpen': return svSheet();
+    case 'svNow': closeSheet(); if (ST.sim === 'off') toast('ตัวอย่างนี้ตั้งเป็น "เน็ตหลุด" อยู่ เปลี่ยนได้ที่ชื่อคุณ → ลองสถานการณ์'); return pump();
+    case 'svDrop': { const it = ST.q.find(x => x.rid === v); if (!it || it === ST.sending) return svSheet(); qDrop(it); ST.ov = ST.ov.filter(x => x.rid !== v); const lost = project(); lost.forEach(x => { qDrop(x); fail(x, x.err || 'รายการนี้ต่อเนื่องจากรายการที่คุณเพิ่งเอาออก'); });
+      if (!lost.length) { closeSheet(); toast('เอารายการออกแล้ว ตารางกลับเป็นเหมือนเดิม'); } render(); renderOv(); return pump(); }
+    case 'svRedo': { const f = ST.fails[+v]; ST.fails.splice(+v, 1); LS.set('fails', ST.fails); closeSheet(); svDraw(); return redo(f); }
+    case 'svClear': ST.fails = []; LS.del('fails'); closeSheet(); return svDraw();
+    case 'sim': return simSheet();
+    case 'simSet': ST.sim = v; closeSheet(); toast(v === 'taken' ? 'ลองลงวันหยุดหรือสลับกะ 1 รายการ' : v ? 'ตอนนี้เหมือนไม่มีเน็ต' : 'กลับเป็นปกติแล้ว'); if (!v) pump(); return;
+    case 'look': return openSheet(lookSheet());
+    case 'theme': LS.set('theme', v); applyTheme(); render(); if (ST.sheet) { ST.sheet = lookSheet(); drawSheet(); } return;
+    case 'logout': return openSheet(`<h3>ออกจากระบบ?</h3>${ST.q.length ? alertBox('bad', `ยังบันทึกไม่เสร็จ ${ST.q.length} รายการ ออกตอนนี้รายการอาจหาย รอให้ขึ้น "บันทึกแล้ว" ก่อน`) : ''}<p class="muted">ครั้งหน้าต้องเลือกชื่อและใส่ PIN ใหม่</p>
+      <div class="stack"><button class="btn bad full" data-act="logoutYes">ออกจากระบบ</button><button class="btn full" data-act="closeSheet">ยกเลิก</button></div>`);
+    case 'logoutYes': closeSheet(); return signOut();
+  }
+});
+document.addEventListener('keydown', e => {
+  if (ST.screen !== 'login' || !ST.login.who) return;
+  if (/^\d$/.test(e.key)) pinKey(e.key); else if (e.key === 'Backspace') pinKey('del'); else if (e.key === 'Enter') pinKey('ok');
+});
+document.addEventListener('input', e => {
+  const el = e.target, k = el.dataset.in, o = ST.ov[ST.ov.length - 1];
+  if (k && dkInput(el)) return;
+  if (k === 'phZoom' && o) { cropZoom(o, o.min * +el.value); return cropPaint(o); }
+  if (!k || !o) return;
+  if (['pinNew', 'pcOld', 'pcNew', 'pcNew2'].includes(k)) el.value = el.value.replace(/\D/g, '');
+  const map = { bkReason: 'reason', bkHr: 'hrNote', actReason: 'reason', pcOld: 'old', pcNew: 'nw', pcNew2: 'nw2' };
+  if (map[k]) { o[map[k]] = el.value; return; }
+  if (k === 'pinNew') { o.pin[el.dataset.k] = el.value; return; }
+});
+document.addEventListener('change', e => {
+  const el = e.target, o = ST.ov[ST.ov.length - 1];
+  if (el.dataset.in === 'hlDate') { ST.hol.rows[+el.dataset.i].date = el.value; return render(); }
+  if (!o) return;
+  if (el.dataset.ch === 'photo') return photoPick(o, el.files && el.files[0]);
+  if (el.dataset.ch === 'bkCover') { o.cover = el.value; return bookCheck(o); }
+  if (el.dataset.ch === 'actStatus') { o.status = el.value; o.preview = null; return renderOv(); }
+  if (el.dataset.in === 'actFrom') { o.from = el.value; if (o.to < o.from) o.to = o.from; o.preview = null; return renderOv(); }
+  if (el.dataset.in === 'actTo') { o.to = el.value; o.preview = null; return renderOv(); }
+  if (el.dataset.in === 'actFrom2') { o.from2 = el.value; o.preview = null; return renderOv(); }
+  if (el.dataset.in === 'bkReason' || el.dataset.in === 'bkHr') { if (o.step === 'check') bookCheck(o); }
+});
+
+const MODES = { light: 'สว่าง', dark: 'มืด', '': 'ตามเครื่อง' };
+const isDark = () => document.documentElement.dataset.mode === 'dark';
+function applyTheme() {
+  const root = document.documentElement, t = LS.get('theme') || root.dataset.theme;
+  root.dataset.mode = t === 'dark' || (t !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+  document.querySelector('meta[name=theme-color]').setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim());
+}
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyTheme(); if (ST.screen !== 'boot') render(); });
+new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+// swipe a calendar left / right = next / previous month
+let swipe = null;
+document.addEventListener('touchstart', e => { const c = e.target.closest('.cal'); swipe = c && e.touches.length === 1 ? { c, x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
+document.addEventListener('touchend', e => {
+  if (!swipe) return;
+  const t = e.changedTouches[0], dx = t.clientX - swipe.x, dy = t.clientY - swipe.y, box = swipe.c.parentElement;
+  swipe = null;
+  if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 2) return;
+  const b = box.querySelector(`.calhd [data-v="${dx < 0 ? 1 : -1}"]`);
+  if (b && !b.disabled) b.click();
+}, { passive: true });
+
+// came back to the app after a while -> refresh quietly
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); if (ST.token) LS.set('last', { tab: ST.tab, at: hiddenAt }); return; }
+  if (ST.q.length) return pump();
+  if (ST.D && ST.token && Date.now() - hiddenAt > 60000) refresh(true);
+});
+window.addEventListener('online', () => pump());
+// the computer screen stays open all day: get what the others entered every 5 minutes
+setInterval(() => { if (wide() && !document.hidden && ST.screen === 'app' && ST.D && !DEMO && !ST.busy) refresh(true); }, 3e5);
+// closing the page before the last save was confirmed: the browser asks (it would still be sent at the next opening)
+window.addEventListener('beforeunload', e => { if (ST.q.length && !DEMO) e.preventDefault(); });
+
+// ---------- start ----------
+applyTheme();
+document.documentElement.classList.toggle('wide', wide());
+// demo data starts fresh on every load, so an old demo sign-in can't be reused
+const qAll = () => { try { return Object.keys(localStorage).filter(k => k.startsWith(LSP + 'q:')).map(k => LS.get(k.slice(LSP.length))).filter(Boolean); } catch (e) { return []; } };
+// saves of this person that were still on their way when the app was closed
+const qLoad = () => { ST.q = qAll().filter(it => it.me === ST.me).sort((a, b) => a.at - b.at); };
+if (DEMO) { ST.token = null; LS.del('token'); qAll().forEach(it => LS.del(qKey(it))); ST.fails = []; LS.del('fails'); }
+if (!DEMO && 'serviceWorker' in navigator) { try { 
+  // a new version was installed while opening: switch to it at once, unless the user already started something
+  const had = navigator.serviceWorker.controller, t0 = Date.now();
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (had && Date.now() - t0 < 15000 && !ST.ov.length && !ST.sheet && !ST.busy && !ST.q.length && !(ST.screen === 'login' && ST.login.who)) location.reload();
+  });
+  navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* not allowed here */ } }
+if (ST.token) {
+  ST.screen = 'app';
+  // phones close apps in the background: coming back within 30 minutes opens the same tab
+  const last = LS.get('last');
+  if (last && Date.now() - last.at < 18e5 && ['cal', 'leave', 'more'].includes(last.tab)) { ST.tab = last.tab; navHold = true; }
+  const cached = LS.get('data');
+  if (cached && !DEMO) { try { ST.cached = here(cached) ? RULES.redate(cached, clock()) : cached; setData(ST.cached); ST.stale = true; qLoad(); if (ST.q.length) project(); } catch (e) { ST.D = null; } }
+  render(); svDraw(); if (ST.fails.length) failSheet();
+  refresh(true);
+} else { ST.screen = 'login'; render(); loadPeople(); }
+}
+</script>
+</body>
+</html>
