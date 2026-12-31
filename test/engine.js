@@ -202,10 +202,39 @@ function dayList(from, to) {
   for (let n = from; n <= to; n++) out.push(n);
   return out;
 }
+const UNDER = '\nเดิม ', MAX_UNDER = 5;
+const topOf = lock => String(lock || '').split(UNDER)[0];
+function underOf(lock) {
+  const t = String(lock || ''), i = t.indexOf(UNDER);
+  if (i < 0) return null;
+  const rest = t.slice(i + UNDER.length), j = rest.indexOf(': ');
+  return j < 0 ? null : { st: rest.slice(0, j), lock: rest.slice(j + 2) };
+}
+const itemsOf = lock => String(lock || '').split(UNDER).filter(Boolean).map((t, i) => i ? t.slice(t.indexOf(': ') + 2) : t);
+const putUnder = (why, st, lock) => [topOf(why)].concat(`${UNDER}${st || S_NONE}: ${lock}`.split(UNDER).slice(1, MAX_UNDER + 1)).join(UNDER);
+function workedOff(lock) {
+  for (let t = String(lock || ''); t; t = (underOf(t) || {}).lock) {
+    if (topOf(t).includes(WORKOFF_TAG)) return true;
+    if (!/^(สลับกะ|แทนกะ) /.test(topOf(t))) return false;
+  }
+  return false;
+}
+function linkOf(text) {
+  const m = /คู่กับ \S+ (\d{2})\/(\d{2})\/(\d{4})/.exec(text) || /\(หยุดแทน \S+ (\d{2})\/(\d{2})\/(\d{4})/.exec(text)
+    || new RegExp(`\\(${WORKOFF_TAG} \\S+ (\\d{2})/(\\d{2})/(\\d{4})`).exec(text);
+  return m ? Date.UTC(+m[3], m[2] - 1, +m[1]) / 864e5 : null;
+}
+const pairOf = (text, cols) => { for (const a of cols) for (const b of cols) if (a !== b && ` ${text.replace(/[():]/g, ' ')} `.includes(` ${a}↔${b} `)) return [a, b]; return null; };
+function tiedTo(cols, lock, who) {
+  const all = ' ' + cols.map(k => String(lock[k] || '')).join(' ').replace(/[\n():]/g, ' ') + ' ', out = who.slice();
+  const tie = (a, b) => [`${a}↔${b}`, `${b}↔${a}`, `${a} เข้าบ่ายแทน${b}`, `${b} เข้าบ่ายแทน${a}`].some(t => all.includes(` ${t} `));
+  for (let i = 0; i < out.length; i++) cols.forEach(k => { if (!out.includes(k) && tie(out[i], k)) out.push(k); });
+  return out;
+}
 function applyRequest(cfg, table, req) {
   const rows = table.rows, cols = table.cols;
   const { type, a, b } = req;
-  const res = { changes: [], skipped: [], warnings: [], dirty: false };
+  const res = { changes: [], skipped: [], warnings: [], also: [], dirty: false };
   const notes = {};
   const touched = new Set();
   const tag = t => req.reason ? `${t} (${req.reason})` : t;
@@ -221,8 +250,15 @@ function applyRequest(cfg, table, req) {
   const addNote = (n, t) => { (notes[n] = notes[n] || []).includes(t) || notes[n].push(t); };
   const skip = (n, t) => res.skipped.push(`${fmtDay(n)}: ${t}`);
   const set = (n, k, v, why) => {
+    const r = row(n), old = st(n, k), was = r.lock[k];
+    if (!why) delete r.lock[k];
+    else if (!was) r.lock[k] = why;
+    else if (LEAVES.includes(old) && LEAVES.includes(v)) { const u = underOf(was); r.lock[k] = u ? putUnder(why, u.st, u.lock) : why; r.note = stripNote(r.note, [topOf(was)]); }
+    else r.lock[k] = putUnder(why, old, was);
+    put(n, k, v);
+  };
+  const put = (n, k, v) => {
     const r = row(n), old = st(n, k);
-    if (why) r.lock[k] = why; else delete r.lock[k];
     touched.add(n);
     res.dirty = true;
     if (old === v) return;
@@ -230,6 +266,50 @@ function applyRequest(cfg, table, req) {
     if (r.doc === k && v !== S_AM) { delete r.doc; delete r.docLock; }
     res.changes.push({ n, name: k, from: old, to: v });
   };
+  const normal = (n, k) => { const base = baseRow(cfg, n); return k in base ? base[k] : S_NONE; };
+  const pop = (n, k) => {
+    const u = underOf(row(n).lock[k]);
+    if (!u) return set(n, k, normal(n, k), null);
+    row(n).lock[k] = u.lock;
+    put(n, k, u.st);
+  };
+  const popDay = (n, k) => {
+    const r = row(n), isCover = t => t.includes(` เข้าบ่ายแทน${k} `), why = topOf(r.lock[k]);
+    const covers = cols.filter(x => x !== k && isCover(topOf(r.lock[x]))), deep = cols.some(x => x !== k && !covers.includes(x) && isCover(String(r.lock[x] || '')));
+    if (deep || (!underOf(r.lock[k]) && tiedTo(cols, r.lock, [k]).length > 1 + covers.length)) { backDay(n, [k]); return [why]; }
+    [k].concat(covers).forEach(x => pop(n, x));
+    return [why].concat(covers.map(x => `${x} เข้าบ่ายแทน`));
+  };
+  const backDay = (n, who) => {
+    const r = row(n), group = tiedTo(cols, r.lock, who).filter(k => normal(n, k) !== S_NONE || st(n, k));
+    const stay = group.filter(k => !who.includes(k) && LEAVES.includes(st(n, k))), move = group.filter(k => !stay.includes(k));
+    if (stay.length && cfg.pmDays.includes(weekday(n)) && cols.some(k => r.st[k] === S_PM)
+      && !cols.some(k => (move.includes(k) ? normal(n, k) : r.st[k]) === S_PM)) {
+      const off = [];
+      for (let k; (k = who.find(x => { const p = pairOf(topOf(r.lock[x]), cols); return p && p.every(y => topOf(r.lock[y]) === topOf(r.lock[x])); }));) {
+        pairOf(topOf(r.lock[k]), cols).forEach(y => { pop(n, y); if (!off.includes(y)) off.push(y); });
+      }
+      if (off.length && who.every(k => !r.lock[k] || !group.includes(k))) return off;
+      skip(n, `${off.length ? 'คืนเฉพาะที่สลับกัน' : 'ไม่ได้คืน'} เพราะ ${stay.map(k => `${k} ${st(n, k)}`).join(', ')} อยู่ ถ้าคืนจะไม่มีคนบ่าย — ถ้าจะยกเลิกวันลาด้วย ให้คืนคิวของ ${stay.join(', ')}`);
+      return off;
+    }
+    move.forEach(k => set(n, k, normal(n, k), null));
+    stay.forEach(k => { if (underOf(r.lock[k])) { r.lock[k] = topOf(r.lock[k]); touched.add(n); res.dirty = true; } });
+    return move;
+  };
+  const popFar = (n, m, ks, text) => {
+    const what = `วันคู่กับ ${fmtDay(n)}${ks.length > 1 ? ` (${ks.join('↔')})` : ''}`;
+    if (!rows[m] || (req.today != null && m < req.today)) return skip(m, `${what} ผ่านไปแล้ว ไม่ได้คืน`);
+    const lock = row(m).lock, mine = t => linkOf(t) === n || (t === text && linkOf(t) == null), on = ks.filter(k => mine(topOf(lock[k])));
+    if (!on.length && !ks.some(k => String(lock[k] || '').split(UNDER).some(mine))) return false;
+    if (ks.some(k => lock[k] && !on.includes(k))) return skip(m, `${what} ไม่ได้คืน เพราะมีรายการอื่นลงทับไว้ — ยกเลิกรายการนั้นก่อน หรือคืนคิววันนั้นเอง`);
+    if (!on.length) return false;
+    if (ks.length === 1) return popDay(m, ks[0]);
+    const there = topOf(lock[on[0]]);
+    on.forEach(k => pop(m, k));
+    return [there];
+  };
+  const mateOf = (n, text) => linkOf(text) != null ? linkOf(text) : /^แลกวันหยุด /.test(text) && pairOf(text, cols) ? oldMate(n, text, pairOf(text, cols)) : null;
   const coverPm = (n, leaving, why) => {
     let c = req.cover;
     if (c === '*') {
@@ -255,14 +335,36 @@ function applyRequest(cfg, table, req) {
     case 'swap': {
       need(a, 'คนที่ 1'); need(b, 'คนที่ 2');
       if (a === b) throw new Error('เลือกคน 2 คนที่ไม่ซ้ำกัน');
-      const why = tag(`สลับกะ ${a}↔${b}`);
-      const days = dayList(req.from, req.to).concat(req.from2 != null ? dayList(req.from2, req.to2) : []);
-      days.forEach(n => {
+      const picks = req.picks && [...new Set(req.picks)].sort((x, y) => x - y);
+      if (picks && !picks.length) throw new Error('ยังไม่ได้เลือกวันที่จะแทนกะกัน');
+      if (picks && picks.length > MAX_SPAN) throw new Error(`ลงได้ไม่เกิน ${MAX_SPAN} วันต่อครั้ง`);
+      const trade = !!picks || req.from2 != null;
+      const days = (picks || [...new Set(dayList(req.from, req.to).concat(req.from2 != null ? dayList(req.from2, req.to2) : []))]).filter(n => {
         const x = st(n, a), y = st(n, b);
-        if (!WORKING.includes(x) || !WORKING.includes(y)) return skip(n, `${!WORKING.includes(x) ? a : b} ไม่ได้เข้างาน`);
-        if (x === y) return skip(n, `ทั้งคู่เข้า${x}อยู่แล้ว`);
-        set(n, a, y, why); set(n, b, x, why);
-        addNote(n, why);
+        if (!WORKING.includes(x) || !WORKING.includes(y)) skip(n, `${!WORKING.includes(x) ? a : b} ไม่ได้เข้างาน`);
+        else if (x === y) skip(n, `ทั้งคู่เข้า${x}อยู่แล้ว`);
+        else return true;
+        return false;
+      });
+      const mate = {}, side = s => days.filter(n => st(n, a) === s).sort((x, y) => x - y), [am, pm] = [side(S_AM), side(S_PM)];
+      if (trade) am.forEach((n, i) => { if (pm[i] != null) { mate[n] = pm[i]; mate[pm[i]] = n; } });
+      if (trade && days.length && am.length !== pm.length) {
+        res.warnings.push(`แลกไม่เท่ากัน: ${am.length > pm.length ? a : b} เข้าบ่ายเพิ่ม ${Math.abs(am.length - pm.length)} วัน`);
+      }
+      const swapped = (n, m) => [a, b].every(k => { const t = topOf(row(n).lock[k]), p = pairOf(t, [a, b]); return p && /^(สลับกะ|แทนกะ) /.test(t) && (m === undefined || linkOf(t) === m); });
+      const under = (n, k) => { const u = underOf(row(n).lock[k]); return u ? u.st : normal(n, k); };
+      const undoes = n => (trade ? mate[n] != null && swapped(n, mate[n]) && swapped(mate[n], n) : swapped(n))
+        && under(n, a) === st(n, b) && under(n, b) === st(n, a);
+      const gone = days.filter(n => undoes(n) && (!trade || undoes(mate[n])));
+      days.forEach(n => {
+        const x = st(n, a), y = st(n, b), why = tag(mate[n] != null ? `แทนกะ ${a}↔${b} · คู่กับ ${fmtDay(mate[n])}` : `สลับกะ ${a}↔${b}`);
+        if (gone.includes(n)) {
+          const m = linkOf(topOf(row(n).lock[a]));
+          if (!trade && m != null && !days.includes(m) && rows[m]) res.warnings.push(`${fmtDay(m)}: ยังแทนกะกันอยู่ (เป็นวันคู่กับ ${fmtDay(n)})`);
+          const text = topOf(row(n).lock[a]);
+          pop(n, a); pop(n, b);
+          rows[n].note = stripNote(rows[n].note, [text]);
+        } else { set(n, a, y, why); set(n, b, x, why); addNote(n, why); }
       });
       break;
     }
@@ -271,15 +373,18 @@ function applyRequest(cfg, table, req) {
       if (a === b) throw new Error('เลือกคน 2 คนที่ไม่ซ้ำกัน');
       if (req.from == null || req.from2 == null) throw new Error('กรุณาเลือกวันที่ทั้ง 2 วัน');
       if (req.from === req.from2) throw new Error('เลือก 2 วันที่ไม่ซ้ำกัน');
-      const why = tag(`แลกวันหยุด ${a}↔${b}`);
       const days = [req.from, req.from2];
       if (!days.some(n => [st(n, a), st(n, b)].includes(S_OFF))) {
         throw new Error(`ทั้ง 2 วันนี้ ${a} และ ${b} ไม่มีใครหยุด — ถ้าจะแลกกะใช้ "สลับกะ"`);
       }
-      days.forEach(n => {
+      const ok = days.filter(n => {
         const x = st(n, a), y = st(n, b);
-        const ok = (x === S_OFF && WORKING.includes(y)) || (y === S_OFF && WORKING.includes(x));
-        if (!ok) return skip(n, `ต้องมีคนหนึ่งหยุดและอีกคนเข้างาน (ตอนนี้ ${a} ${x || 'ว่าง'}, ${b} ${y || 'ว่าง'})`);
+        if ((x === S_OFF && WORKING.includes(y)) || (y === S_OFF && WORKING.includes(x))) return true;
+        skip(n, `ต้องมีคนหนึ่งหยุดและอีกคนเข้างาน (ตอนนี้ ${a} ${x || 'ว่าง'}, ${b} ${y || 'ว่าง'})`);
+        return false;
+      });
+      ok.forEach(n => {
+        const x = st(n, a), y = st(n, b), why = tag(`แลกวันหยุด ${a}↔${b}${ok.length > 1 ? ` · คู่กับ ${fmtDay(days.find(m => m !== n))}` : ''}`);
         set(n, a, y, why); set(n, b, x, why);
         addNote(n, why);
       });
@@ -351,27 +456,69 @@ function applyRequest(cfg, table, req) {
     }
     case 'reset': {
       const who = a === '*' ? cols : (need(a, 'ชื่อ'), [a]);
-      const why = tag(`↩ คืนคิวปกติ (${a === '*' ? 'ทุกคน' : a})`);
-      dayList(req.from, req.to).forEach(n => {
-        const base = baseRow(cfg, n), before = res.changes.length, r = row(n);
-        const covers = cols.filter(k => !who.includes(k)
-          && who.some(x => String(r.lock[k] || '').startsWith(`${k} เข้าบ่ายแทน${x} `)));
-        who.concat(covers).filter(k => k in base || st(n, k)).forEach(k => set(n, k, k in base ? base[k] : S_NONE, null));
+      const why = tag(`↩ คืนคิวปกติ (${a === '*' ? 'ทุกคน' : a})`), days = dayList(req.from, req.to), links = [], also = {};
+      const seen = (n, k) => { if (!who.includes(k)) (also[k] = also[k] || new Set()).add(n); };
+      const undoNote = (n, before, old, oldDoc) => {
+        const r = rows[n], now = cols.flatMap(k => itemsOf(r.lock[k])), gone = cols.flatMap(k => itemsOf(old[k])).filter(t => !now.includes(t));
+        if (oldDoc && !r.docLock) gone.push(oldDoc);
+        gone.slice().forEach(t => { const c = /^\S+ เข้าบ่ายแทน/.exec(t); if (c) gone.push(c[0]); });
+        if (res.changes.length === before && !gone.length && docOf(cfg, cols, r, n) === docBefore[n]) return;
+        const clean = stripNote(r.note, gone).split(' / ').filter(g => !/^↩ คืนคิวปกติ \(/.test(g)).join(' / ');
+        if (clean !== String(r.note || '')) { r.note = clean; touched.add(n); res.dirty = true; }
+        if (req.reason) addNote(n, why);
+      };
+      days.forEach(n => {
+        const r = row(n), before = res.changes.length, old = Object.assign({}, r.lock), oldDoc = r.docLock;
+        const moved = backDay(n, who);
+        moved.forEach(k => {
+          if (old[k]) seen(n, k);
+          String(old[k] || '').split(UNDER).forEach(t => {
+            const pair = pairOf(t, cols), m = mateOf(n, t);
+            if (m != null && !days.includes(m) && !links.some(l => l.n === n && l.m === m)) links.push({ n, m, who: pair || [k], text: t });
+          });
+        });
         if (r.doc && who.includes(r.doc)) { delete r.doc; delete r.docLock; touched.add(n); res.dirty = true; }
-        if (res.changes.length > before || docOf(cfg, cols, r, n) !== docBefore[n]) addNote(n, why);
+        undoNote(n, before, old, oldDoc);
       });
+      const far = [];
+      links.forEach(({ n, m, who: ks, text }) => {
+        const before = res.changes.length, old = Object.assign({}, (rows[m] || {}).lock);
+        if (!popFar(n, m, ks, text)) return;
+        ks.forEach(k => seen(m, k));
+        far.push(m); undoNote(m, before, old);
+      });
+      Object.keys(also).forEach(k => res.also.push(`${k} กลับด้วย: ${[...also[k]].sort((x, y) => x - y).map(fmtDay).join(', ')}`));
+      if (far.length) res.also.push(`คืนวันที่เป็นคู่กันด้วย: ${[...new Set(far)].sort((x, y) => x - y).map(fmtDay).join(', ')}`);
+      break;
+    }
+    case 'undo': {
+      need(a, 'ชื่อ');
+      const done = new Set(), also = new Set(), days = req.picks || dayList(req.from, req.to);
+      days.forEach(n => {
+        if (done.has(n)) return;
+        if (req.today != null && n < req.today) return skip(n, 'วันที่ผ่านไปแล้ว ยกเลิกไม่ได้');
+        const r = row(n), text = topOf(r.lock[a]), pair = /^(สลับกะ|แทนกะ|แลกวันหยุด) /.test(text) ? pairOf(text, cols) : null;
+        if (!pair && !text.startsWith(`${a} ${WORKOFF_TAG}`)) return skip(n, `${a} ไม่มีรายการสลับกะหรือมาทำงานวันหยุด`);
+        const ks = pair || [a], m = mateOf(n, text), other = ks.find(k => r.lock[k] && topOf(r.lock[k]) !== text);
+        if (other) return skip(n, `ยกเลิกไม่ได้ เพราะ ${other} มีรายการอื่นลงทับไว้ (${st(n, other)}) — ยกเลิกรายการนั้นก่อน`);
+        let took = [text];
+        if (pair) ks.filter(k => r.lock[k]).forEach(k => pop(n, k)); else took = popDay(n, a);
+        r.note = stripNote(r.note, took);
+        done.add(n);
+        if (m == null) return;
+        const off = popFar(n, m, ks, text);
+        if (off) { rows[m].note = stripNote(rows[m].note, off); done.add(m); if (!days.includes(m)) also.add(m); }
+      });
+      if (also.size) res.also.push(`คืนวันที่เป็นคู่กันด้วย: ${[...also].sort((x, y) => x - y).map(fmtDay).join(', ')}`);
       break;
     }
     case 'cancel': {
       need(a, 'ชื่อ');
       dayList(req.from, req.to).forEach(n => {
         if (req.today != null && n < req.today) return skip(n, 'วันที่ผ่านไปแล้ว ยกเลิกผ่านปุ่มไม่ได้ (ถ้าลงผิดจริง แก้ในตารางได้)');
-        const r = row(n), s = st(n, a), why = String(r.lock[a] || '');
+        const r = row(n), s = st(n, a);
         if (!LEAVES.includes(s)) return skip(n, `${a} ไม่ได้ลา/ใช้วันหยุดวันนั้น (${s || 'ว่าง'})`);
-        const base = baseRow(cfg, n);
-        const covers = cols.filter(k => k !== a && String(r.lock[k] || '').startsWith(`${k} เข้าบ่ายแทน${a} `));
-        [a].concat(covers).forEach(k => set(n, k, k in base ? base[k] : S_NONE, null));
-        r.note = stripNote(r.note, [why].concat(covers.map(k => `${k} เข้าบ่ายแทน`)));
+        r.note = stripNote(r.note, popDay(n, a));
       });
       break;
     }
@@ -396,6 +543,10 @@ function applyRequest(cfg, table, req) {
     }
     default:
       throw new Error('กรุณาเลือกว่าจะทำอะไร');
+  }
+  function oldMate(n, text, [x, y]) {
+    const same = Object.keys(rows).map(Number).filter(m => m !== n && [x, y].every(k => topOf((rows[m].lock || {})[k]) === text));
+    return same.length === 1 ? same[0] : null;
   }
   Object.keys(docBefore).map(Number).forEach(n => {
     const now = docOf(cfg, cols, rows[n], n);
@@ -435,7 +586,7 @@ function getData(withRaw) {
   return Object.assign({
     cols: table.cols, people: cfg.names, rotation: cfg.rotation,
     statuses: STATUSES, kinds: KINDS, docHead: H_DOC, docNone: DOC_NONE, docDays: cfg.docDays,
-    today: dayNum(new Date(), cfg.tz), times: cfg.times, workoffTag: WORKOFF_TAG,
+    today: dayNum(new Date(), cfg.tz), times: cfg.times, workoffTag: WORKOFF_TAG, trade: true,
     histFirst: arch.length ? Math.min(...arch) : null,
     offs: Object.fromEntries(cfg.names.map(k => [k, offTimeline(cfg, k)])),
     leave: leavePayload(sh, cfg, table, undefined, lcfg),
@@ -471,6 +622,7 @@ function submitChange(req, save, expect) {
     const sh = getSheet(), cfg = readConfig(sh);
     req = Object.assign({}, req);
     ['from', 'to', 'from2', 'to2', 'ref'].forEach(k => { req[k] = dayNum(req[k], cfg.tz); });
+    req.picks = Array.isArray(req.picks) ? req.picks.map(x => dayNum(x, cfg.tz)).filter(n => n != null) : null;
     return runRequests(sh, cfg, [req], save, expect);
   });
 }
@@ -494,7 +646,7 @@ function runRequests(sh, cfg, reqs, save, expect) {
     let table = readTable(sh, cfg.tz);
     const req = reqs[0], today = dayNum(new Date(), cfg.tz);
     reqs.forEach(q => { q.today = today; });
-    const asked = reqs.flatMap(q => ['from', 'to', 'from2', 'to2'].map(k => q[k])).filter(n => n != null);
+    const asked = reqs.flatMap(q => ['from', 'to', 'from2', 'to2'].map(k => q[k]).concat(q.picks || [])).filter(n => n != null);
     const days = Object.keys(table.rows).map(Number);
     if (asked.length && days.length && Math.min(...asked) < Math.min(...days)) {
       throw new Error(`ตารางเริ่มวันที่ ${fmtDay(Math.min(...days))} ลงก่อนหน้านั้นไม่ได้ (เดือนเก่าย้ายไปเก็บที่แท็บ ${ARCHIVE} แล้ว)`);
@@ -506,16 +658,17 @@ function runRequests(sh, cfg, reqs, save, expect) {
     const lcfg = readLeaveCfg(sh.getParent(), cfg.tz);
     const all = withArchive(sh.getParent(), cfg.tz, table);
     const years = [...new Set(asked.map(yearOf))].filter(y => y >= yearOf(today));
-    const who = cfg.names.filter(k => [req.a, req.b].includes(k));
+    if (req.type === 'reset') years.splice(0, years.length, yearOf(today), yearOf(today) + 1);
+    const who = cfg.names.filter(k => req.type === 'reset' || [req.a, req.b].includes(k));
     const problems = () => who.flatMap(k => years.flatMap(y => {
       const rep = leaveReport(lcfg, all, k, y, today);
       return rep.problems.concat(rep.notices).map(p => `${k} ${p}`);
     }));
     const before = new Set(problems());
-    const res = { changes: [], skipped: [], warnings: [], dirty: false };
+    const res = { changes: [], skipped: [], warnings: [], also: [], dirty: false };
     reqs.forEach(q => {
       const r = applyRequest(cfg, table, q);
-      ['changes', 'skipped', 'warnings'].forEach(k => res[k].push(...r[k]));
+      ['changes', 'skipped', 'warnings', 'also'].forEach(k => res[k].push(...r[k]));
       res.dirty = res.dirty || r.dirty;
     });
     if (reqs.length > 1) {
@@ -529,7 +682,7 @@ function runRequests(sh, cfg, reqs, save, expect) {
     const out = {
       saved: !!(save && res.dirty),
       changes: res.changes.map(c => ({ date: fmtDay(c.n), name: c.name, from: c.from || 'ว่าง', to: c.to })),
-      skipped: res.skipped, warnings: [...new Set(res.warnings)],
+      skipped: res.skipped, warnings: [...new Set(res.warnings)], also: res.also,
     };
     if (save && expect && resultPrint(out) !== expect) return Object.assign(out, { saved: false, moved: true });
     if (out.saved) {
@@ -599,7 +752,7 @@ function vacEarnedY(hire, year, n) {
   return p.old ? vacEarned(hire, n) : n >= p.from ? p.total : 0;
 }
 function refOf(lock) {
-  const m = String(lock || '').match(/ใช้สิทธิ์ (\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  const m = topOf(lock).match(/ใช้สิทธิ์ (\d{1,2})\/(\d{1,2})\/(\d{4})/);
   return m ? Date.UTC(+m[3], m[2] - 1, +m[1]) / 864e5 : null;
 }
 function leaveReport(lcfg, table, name, year, today) {
@@ -625,10 +778,10 @@ function leaveReport(lcfg, table, name, year, today) {
     const r = table.rows[n], s = r.st[name] || '', lock = (r.lock || {})[name] || '';
     if (s === S_SICK) sickDays.push(n);
     if (s === S_PERS) persDays.push(n);
-    if (WORKING.includes(s) && lock.includes(WORKOFF_TAG) && !ents.some(e => e.kind === 'wo' && e.n === n)) {
+    if (WORKING.includes(s) && workedOff(lock) && !ents.some(e => e.kind === 'wo' && e.n === n)) {
       ents.push({ kind: 'wo', n, name: 'มาทำงานวันหยุด', usedOn: null, status: '' });
     }
-    if (KIND_OF_STATUS[s]) uses.push({ n, kind: KIND_OF_STATUS[s], ref: refOf(lock), adv: lock.includes(ADVANCE_TAG) });
+    if (KIND_OF_STATUS[s]) uses.push({ n, kind: KIND_OF_STATUS[s], ref: refOf(lock), adv: topOf(lock).includes(ADVANCE_TAG) });
   });
   ents.sort((a, b) => a.n - b.n);
   const fits = (e, u) => !e.status && e.usedOn == null && (u.adv || (e.kind === 'wo' ? e.n < u.n : e.n <= u.n));
@@ -759,7 +912,7 @@ function leavePayload(sh, cfg, table, year, known) {
     })),
   };
 }
-const APP_MEMBER_TYPES = ['sick', 'personal', 'useOff', 'workOff', 'moveOff', 'swap', 'swapOff', 'doc'];
+const APP_MEMBER_TYPES = ['sick', 'personal', 'useOff', 'workOff', 'moveOff', 'swap', 'swapOff', 'doc', 'undo'];
 function appErr(msg, code) { const e = new Error(msg); e.code = code || ''; return e; }
 function appMayBatch(me, req) {
   if (!me.admin && req.a !== me.name) throw appErr(`ลงได้เฉพาะวันหยุดของตัวเอง (${me.name})`, 'perm');
@@ -790,5 +943,5 @@ function fresh(D, table) {
 // the same data on another day (the app stayed open past midnight)
 function redate(D, now) { SNAP = D; NOW = now; try { return Object.assign({}, D, getData(true), { histFirst: D.histFirst }); } finally { SNAP = null; } }
 
-return { v: 'ed28d79f3e2c', run, redate, print: resultPrint };
+return { v: '1848af2be7cd', run, redate, print: resultPrint };
 })();

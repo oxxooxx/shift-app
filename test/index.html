@@ -246,6 +246,22 @@ label.btn{cursor:pointer}label.btn input{position:absolute;opacity:0;width:1px;h
 .fld{margin:16px 0}
 .fld label{display:block;font-weight:var(--b);margin-bottom:8px}
 input[type=text],input[type=date],input[type=password],input[type=tel],select{width:100%;min-height:48px;border-radius:var(--r2);border:1px solid var(--line);background:var(--card);padding:0 16px;font-size:var(--t3)}
+.way{width:100%;padding:12px 16px;gap:12px}.way+.way{margin-top:8px}
+.way .rd{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--muted);flex:none}
+.way.on{box-shadow:0 0 0 2px var(--pri);background:var(--pri-soft)}.way.on .rd{box-shadow:inset 0 0 0 6px var(--pri)}
+.tr{background:var(--card);border-radius:var(--r2);box-shadow:var(--sh);padding:12px;margin:8px 0}
+.tr .h{display:flex;align-items:center;gap:8px;min-height:32px}.tr .h b{flex:1;font-weight:var(--b);line-height:1.35}
+.tr .cnt{font-size:var(--t4);font-weight:var(--b);border-radius:var(--rf);padding:0 12px;line-height:28px;background:var(--soft);color:var(--muted);white-space:nowrap}
+.tr .cnt.ok{background:var(--ok-soft);color:var(--ok)}
+.tr .mo{font-size:var(--t4);color:var(--muted);margin:8px 0 0}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:4px}
+.wk button{min-height:44px;border-radius:12px;background:var(--cs);color:var(--c);font-weight:var(--b);line-height:1.15;font-size:var(--t3)}
+.wk button small{display:block;font-size:11px;font-weight:var(--w)}
+.wk button:disabled{background:none;color:var(--muted);opacity:.4;font-weight:var(--w)}
+.wk button.on{background:var(--pri);color:var(--pri-ink)}
+.picks{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.picks button{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 12px;border-radius:var(--rf);background:var(--cs);color:var(--c);font-size:var(--t4);font-weight:var(--b)}
+.picks .ic{width:14px;height:14px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .two input[type=date]{padding:0 12px}
 .opts{display:grid;gap:8px}
@@ -340,6 +356,7 @@ input[type=text],input[type=date],input[type=password],input[type=tel],select{wi
 .pn .up{flex-direction:column;gap:2px;padding:6px 2px;font-size:var(--t4);line-height:1.3}
 .pn .ty.one{padding:8px 12px;box-shadow:0 0 0 2px var(--c)}
 .pn .step{margin:16px 0 8px}
+.pn .tr{box-shadow:none;border:1px solid var(--line)}.pn .way{box-shadow:0 0 0 1px var(--line)}.pn .way.on{box-shadow:0 0 0 2px var(--pri)}
 .pn .done{padding:24px 0 16px}
 .pn .old{opacity:.45}
 .pn .spin{margin:16px auto}
@@ -457,7 +474,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:var(--t4)}
    ============================================================ */
 const CFG = window.APP_CONFIG || {};
 const DEMO = !CFG.api, TEST = !DEMO && !!CFG.test;         // TEST = works on a copy of the sheet, next to the real app on the same site
-const VERSION = '3.3.1';
+const VERSION = '3.4';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const jsq = v => esc(JSON.stringify(v));
@@ -636,8 +653,9 @@ function hereCan(fn, args) {
 const qKey = it => 'q:' + it.rid;
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 const keepOf = (o, ks) => JSON.parse(JSON.stringify(Object.fromEntries(ks.map(k => [k, o[k]]))));
-const redoOf = o => keepOf(o, o.t === 'book' ? ['t', 'a', 'y', 'm', 'type', 'ref', 'adv', 'items', 'cover', 'reason', 'hrNote', 'direct'] : ['t', 'type', 'a', 'b', 'from', 'to', 'from2', 'status', 'reason', 'nx']);
+const redoOf = o => keepOf(o, o.t === 'book' ? ['t', 'a', 'y', 'm', 'type', 'ref', 'adv', 'items', 'cover', 'reason', 'hrNote', 'direct'] : ['t', 'type', 'a', 'b', 'from', 'to', 'from2', 'status', 'reason', 'nx', 'way', 'picks', 'seed', 'more', 'title', 'run', 'day']);
 function titleOf(fn, q) {
+  if (q.picks) return `${q.type === 'undo' ? 'ยกเลิกรายการ' : 'แทนกะกัน'} · ${q.a}${q.b ? ` กับ ${q.b}` : ''} · ${q.picks.slice(0, 4).map(x => dShort(fromIso(x))).join(', ')}${q.picks.length > 4 ? ` และอีก ${q.picks.length - 4} วัน` : ''}`;
   if (fn === 'submitChange') return `${ACTS[q.type] ? ACTS[q.type].t : 'แก้กะ'} · ${q.a === '*' ? 'ทุกคน' : q.a}${q.b ? ` กับ ${q.b}` : ''} · ${dShort(fromIso(q.from))}${q.to && q.to !== q.from ? ` – ${dShort(fromIso(q.to))}` : q.from2 ? ` กับ ${dShort(fromIso(q.from2))}` : ''}`;
   const ds = q.items.map(x => dShort(fromIso(x.date)));
   return `${q.items.every(x => x.cancel) ? 'ยกเลิกวันหยุด' : 'ลงวันหยุด'} · ${q.a} · ${ds.slice(0, 3).join(', ')}${ds.length > 3 ? ` และอีก ${ds.length - 3} วัน` : ''}`;
@@ -722,7 +740,7 @@ function failSheet() {
 // open the same item again with everything that was picked, and show how it comes out now
 function redo(f) {
   const o = Object.assign({ step: 'pick', preview: null, err: '', done: null, want: null, nx: 'from2' }, JSON.parse(JSON.stringify(f.redo)));
-  if (wide()) { const n = o.t === 'book' ? Math.min(...Object.keys(o.items).map(Number)) : fromIso(o.from); ST.cal.y = yOf(n); ST.cal.m = dt(n).getUTCMonth(); }
+  if (wide()) { const n = o.t === 'book' ? Math.min(...Object.keys(o.items).map(Number)) : fromIso(o.picks && o.picks.length ? o.picks.slice().sort()[0] : o.from); ST.cal.y = yOf(n); ST.cal.m = dt(n).getUTCMonth(); }
   openOv(o);
   if (wide()) return;
   if (o.t === 'book') bookCheck(o); else actCheck(o);
@@ -1061,17 +1079,19 @@ function homeHtml() {
 const rangeTxt = g => g.a === g.b ? dDay(g.a) : `${dDay(g.a)} – ${dDay(g.b)}`;
 const soonOf = r => ['hol', 'bday', 'vac', 'wo', 'sp'].reduce((s, k) => s + (r.counts[k] ? r.counts[k].soon || 0 : 0), 0);
 // lock text without the repeated 'name status' part (e.g. 'NAME พักร้อน · ใช้สิทธิ์ ...' -> 'ใช้สิทธิ์ ...')
+// first line = why the cell is what it is now (below it: what was there before, see topOf in Code.gs)
+const topTxt = t => String(t || '').split('\nเดิม ')[0].trim();
 function whyOf(k, s, t) {
-  t = String(t || '').trim();
+  t = topTxt(t);
   if (t.startsWith(k + ' ')) t = t.slice(k.length + 1);
   if (t.startsWith(s)) t = t.slice(s.length).replace(/^\s*·\s*/, '');
-  return t.trim();
+  return t.trim().replace(/^(สลับกะ|แทนกะ|แลกวันหยุด) (\S+)↔(\S+)/, (x, w, a, b) => a === k || b === k ? `${w}กับ${a === k ? b : a}` : x);
 }
 function teamRows(n, r) {
   let h = r.cols.map((k, i) => {
     const s = r.st[i];
     if (!kindOf(s)) return '';
-    const sub = [shiftTime(s), whyOf(k, s, r.lock[i])].filter(Boolean).map(esc).join(' · ');
+    const sub = [shiftTime(s), whyOf(k, s, r.lock[i])].filter(Boolean).map(esc).join(' · ').replace(/คู่กับ \S+ \d+\/\d+\/\d+/, '<span style="white-space:nowrap">$&</span>');
     return `<div class="row">${av(k)}<div class="grow"><div class="nm">${esc(k)}${k === ST.me ? ' <span class="muted small" style="font-weight:400">(คุณ)</span>' : ''}</div>
       ${sub ? `<div class="why">${sub}</div>` : ''}</div>${chip(s, true)}</div>`;
   }).join('');
@@ -1104,16 +1124,61 @@ function dayHtml(n) {
   if (r.warn && !r.old) h += alertBox('bad', esc(r.warn));
   h += `<div style="margin-top:8px">${teamRows(n, r)}</div>`;
   const segs = String(r.note || '').split(/ \/ | · /).map(x => x.trim()).filter(Boolean);
-  if (segs.some(x => !r.lock.some(l => String(l).includes(x)) && !(r.docLock || '').includes(x))) h += `<div class="note">${esc(r.note)}</div>`;
+  if (segs.some(x => !r.lock.some(l => topTxt(l).includes(x)) && !(r.docLock || '').includes(x))) h += `<div class="note">${esc(r.note)}</div>`;
   if (!r.old && n >= n0) {
     const acts = [];
     r.cols.forEach((k, i) => {
       if (kindOf(r.st[i]) === 'leave' && (k === ST.me || ST.admin)) acts.push(`<button class="btn bad full" data-act="cancel" data-k="${esc(k)}" data-n="${n}">ยกเลิก${esc(r.st[i])}${k === ST.me ? '' : `ของ${esc(k)}`}</button>`);
     });
+    undoables(n).forEach(u => acts.push(`<button class="btn bad full" data-act="undoAct" data-k="${esc(u.k)}" data-n="${n}">${esc(u.t)}</button>`));
+    if (r.warn && ST.admin && r.lock.some(Boolean)) acts.push(`<button class="btn full" data-act="act:reset" data-k="*" data-n="${n}">${I.undo}คืนคิวปกติทุกคนวันนี้</button>`);
     if (['am', 'pm'].includes(kindOf(stOf(n, ST.me)))) acts.push(`<button class="btn pri full" data-act="book" data-n="${n}">${I.plus}ลงวันหยุดวันนี้</button>`);
     if (acts.length) h += `<div class="stack">${acts.join('')}</div>`;
+    if (!wide()) h += quickHtml(n);
   }
   return h;
+}
+// what can be done with that day, one tap away (the day is filled in already)
+function quickHtml(n) {
+  const n0 = today(), D = ST.D, me = ST.me, r = ST.byDay[n];
+  if (!r || r.old || n < n0 || !(D.people.includes(me) || ST.admin)) return '';
+  const q = (a, i, t) => `<button data-act="act:${a}" data-n="${n}">${I[i]}${t}</button>`, kd = kindOf(stOf(n, me)), work = ['am', 'pm'].includes(kd), all = ST.admin;
+  const list = [(work || all) && q('swap', 'swap', 'สลับกะ'), (kd === 'am' || all) && q('doc', 'doc', 'รวมเอกสารแทน'), (kd === 'off' || all) && q('workOff', 'bag', 'มาทำงานวันหยุด'),
+    (kd === 'off' || all) && q('moveOff', 'cal', 'ย้ายวันหยุด'), (kd === 'off' || all) && q('swapOff', 'calswap', 'แลกวันหยุด'), all && q('other', 'pencil', 'เปลี่ยนสถานะ'), all && q('reset', 'undo', 'คืนคิวปกติ')].filter(Boolean);
+  return list.length ? `<div class="sect">แก้กะ${n === n0 ? 'วันนี้' : ` ${esc(dDay(n))}`}</div><div class="quick">${list.join('')}</div>` : '';
+}
+// ---------- take back a swap / trade / swapped day off / worked day off ----------
+// what person k entered on day n: { t: button text, kind, who } (null = nothing of that sort)
+function itemOf(n, k) {
+  const x = topTxt(lockOf(n, k)), m = /^(สลับกะ|แทนกะ|แลกวันหยุด) (\S+)↔(\S+)/.exec(x);
+  if (m && [m[2], m[3]].includes(k)) return { kind: m[1], who: [m[2], m[3]], x };
+  if (x.startsWith(`${k} ${ST.D.workoffTag || 'มาทำงานวันหยุด'}`)) return { kind: x.includes('(หยุดแทน ') ? 'ย้ายวันหยุด' : 'มาทำงานวันหยุด', who: [k], x };
+  return null;
+}
+const undoTitle = (it, k) => `ยกเลิกการ${it.kind}${it.who.length > 1 ? (it.who.includes(ST.me) ? `กับ${it.who.find(x => x !== ST.me)}` : ` ${it.who.join('↔')}`) : k === ST.me ? '' : `ของ${k}`}`;
+function undoables(n) {
+  const r = ST.byDay[n], seen = new Set(), out = [];
+  if (!r || r.old || n < today() || !ST.D.trade) return out;       // no D.trade = the sheet still has the older code: it doesn't know undo / trade
+  [ST.me].concat(r.cols.filter(k => k !== ST.me)).forEach(k => {
+    const it = itemOf(n, k);
+    if (!it || seen.has(it.x) || !(ST.admin || it.who.includes(ST.me))) return;
+    seen.add(it.x); out.push({ k: it.who.includes(ST.me) ? ST.me : k, t: undoTitle(it, k) });
+  });
+  return out;
+}
+// the other day written in the text
+const mateDay = x => { const m = /(?:คู่กับ|\(หยุดแทน) \S+ (\d{2}\/\d{2}\/\d{4})/.exec(x || ''); return m ? dmyIn(m[1]) : null; };
+function undoOpen(k, n) {
+  const it = itemOf(n, k);
+  if (!it) return toast('ไม่มีรายการให้ยกเลิกแล้ว');
+  // the days next to it with the same item, days in between without a shift don't break the row
+  const run = [n], like = d => { const y = itemOf(d, k); return !!y && y.kind === it.kind && y.who.join() === it.who.join() && stOf(d, k) === stOf(n, k); };
+  if (it.kind !== 'ย้ายวันหยุด') [-1, 1].forEach(s => { for (let d = n + s, gap = 0; ST.byDay[d] && d >= today() && gap < 3; d += s) { if (like(d)) { run.push(d); gap = 0; } else if (['am', 'pm'].includes(kindOf(stOf(d, k)))) break; else gap++; } });
+  run.sort((a, b) => a - b);
+  closeSheet();
+  const o = { t: 'act', type: 'undo', a: k, b: '', from: iso(n), to: iso(n), from2: '', day: iso(n), run: run.map(iso), picks: [iso(n)], title: undoTitle(it, k), reason: '', status: '', preview: null, err: '', done: null };
+  openOv(o);
+  if (!wide()) actCheck(o);
 }
 
 // ---------- 📅 calendar ----------
@@ -1252,7 +1317,7 @@ function moreHtml() {
   const it = (act, i, t, d) => `<button data-act="${act}"><span class="kic">${I[i]}</span><span class="grow"><div class="d">${t}</div>${d ? `<div class="why">${d}</div>` : ''}</span>${chev}</button>`;
   let h = `<div class="hd" style="gap:16px"><button class="avbtn" data-act="photo" aria-label="เปลี่ยนรูปโปรไฟล์">${av(ST.me, 'xl')}<span class="cam">${I.camera}</span></button><div class="grow"><h1>${esc(ST.me)}</h1><div class="sub">${ST.admin ? 'ผู้ดูแล ลงแทนคนอื่นได้' : 'สมาชิกทีม'}</div></div></div>
     <div class="sect" style="margin-top:0">งานกะ</div><div class="menu">
-      ${it('act:swap', 'swap', 'สลับกะกับเพื่อน', 'แลกเช้ากับบ่าย')}
+      ${it('act:swap', 'swap', 'สลับกะกับเพื่อน', 'เฉพาะวันนั้น หรือแทนกะกันคนละวัน')}
       ${it('act:swapOff', 'calswap', 'แลกวันหยุดกับเพื่อน', 'สลับวันหยุดประจำกัน')}
       ${it('act:workOff', 'bag', 'มาทำงานวันหยุด', 'ได้สิทธิ์หยุดแทน 1 วัน')}
       ${it('act:moveOff', 'cal', 'ย้ายวันหยุด', 'มาทำวันหยุด แล้วหยุดวันอื่นแทน')}
@@ -1262,7 +1327,7 @@ function moreHtml() {
       ${it('pins', 'key', 'PIN ของทีม', 'ตั้งใหม่เมื่อลืม และเลือกผู้ดูแล')}
       ${it('log', 'history', 'ประวัติการแก้ผ่านแอป', 'ใคร ทำอะไร เมื่อไหร่')}
       ${it('act:other', 'pencil', 'เปลี่ยนสถานะ (อื่นๆ)', 'เปลี่ยนเป็นสถานะไหนก็ได้')}
-      ${it('act:reset', 'undo', 'คืนคิวปกติ', 'ล้างวันที่ลงผิด')}
+      ${it('act:reset', 'undo', 'คืนคิวปกติ', 'ล้างวันที่ลงผิด คืนทั้งคู่')}
       ${it('pc', 'pc', 'เมนูที่ทำบนคอมพิวเตอร์', 'ฟอร์มส่ง HR และการตั้งค่า')}</div>`;
   }
   h += `<div class="sect">แอป</div><div class="menu">
@@ -1470,7 +1535,7 @@ function chgList(pv) {
     ? `<div class="chg"><span class="grow">รวมเอกสาร</span><span class="st s-none">${esc(c.from || '–')}</span>${ic('arrow', 's')}<span class="st s-doc">${esc(c.to)}</span></div>`
     : `<div class="chg">${av(c.name, 'sm')}<span class="grow">${esc(c.name)}</span>${chip(c.from)}${ic('arrow', 's')}${chip(c.to)}</div>`).join('')}</div>`).join('');
 }
-const previewHtml = pv => `<div class="sect">ตารางจะเปลี่ยนแบบนี้</div><div class="card rows chgs">${pv.changes.length ? chgList(pv) : '<div class="empty">ไม่มีอะไรเปลี่ยน</div>'}</div>
+const previewHtml = pv => `<div class="sect">ตารางจะเปลี่ยนแบบนี้</div>${pv.also && pv.also.length ? alertBox('info', pv.also.map(esc).join('<br>')) : ''}<div class="card rows chgs">${pv.changes.length ? chgList(pv) : '<div class="empty">ไม่มีอะไรเปลี่ยน</div>'}</div>
   ${pv.skipped.length ? alertBox('info', `ข้าม: ${pv.skipped.map(esc).join('<br>')}`) : ''}${pv.warnings.length ? alertBox('bad', pv.warnings.map(esc).join('<br>')) : ''}`;
 const coverOpts = o => [['*', 'ให้ระบบเลือก (คนกะเช้าวันนั้น)'], ...ST.D.people.filter(p => p !== o.a).map(p => [p, p]), ['', 'ยังไม่หา ปล่อยว่างไว้ก่อน']]
   .map(([v, l]) => `<option value="${esc(v)}" ${o.cover === v ? 'selected' : ''}>${esc(l)}</option>`).join('');
@@ -1523,30 +1588,87 @@ function bookDone(o) {
 
 // ---------- shift actions (swap, work on day off, ...) ----------
 const ACTS = {
-  swap: { t: 'สลับกะกับเพื่อน', help: 'แลกเช้า ↔ บ่าย กับเพื่อน ระบบสลับเฉพาะวันที่ทั้งคู่เข้างานและกะต่างกัน', friend: true, range: true },
+  swap: { t: 'สลับกะกับเพื่อน', help: '', friend: true, range: true, ways: true },
   swapOff: { t: 'แลกวันหยุดกับเพื่อน', help: 'เช่น คุณหยุด ส. เพื่อนหยุด อา. → เลือก ส. กับ อา. แล้วสลับกัน (ไม่ได้สิทธิ์เพิ่ม)', friend: true, two: ['วันที่ 1', 'วันที่ 2'] },
   workOff: { t: 'มาทำงานวันหยุด', help: 'มาทำงานในวันหยุดประจำ = ได้สิทธิ์หยุดแทน 1 วัน (ใช้ได้ถึง 31/12)', range: true, shift: true },
   moveOff: { t: 'ย้ายวันหยุด', help: 'มาทำงานวันหยุดประจำ แล้วไปหยุดอีกวันแทนเลย (ต้องหลังวันที่มาทำ)', two: ['มาทำงานวันที่ (วันหยุดประจำ)', 'ไปหยุดแทนวันที่'], shift: true },
   doc: { t: 'รวมเอกสารแทน', help: 'ให้คนนี้รวมเอกสารแทนในวันที่เลือก (ต้องเข้ากะเช้าวันนั้น)', range: true },
   other: { t: 'เปลี่ยนสถานะ (อื่นๆ)', help: 'ใช้เมื่อไม่มีแบบไหนตรง', range: true, status: true, admin: true },
-  reset: { t: 'คืนคิวปกติ', help: 'ช่องที่ลงไว้กลับเป็นตามคิวปกติ คนที่เข้าบ่ายแทนกลับกะเดิมด้วย', range: true, all: true, admin: true },
+  reset: { t: 'คืนคิวปกติ', help: 'กลับเป็นตามคิวปกติ ทั้งของคนที่เลือกและคู่ที่สลับ แทนกะ แลกวันหยุด หรือเข้าบ่ายแทนกัน', range: true, all: true, admin: true },
+  undo: { t: 'ยกเลิกรายการ', help: '', undo: true },
 };
-function actOpen(type) {
-  freshen();
-  const n = Math.max(today(), ST.cal.sel || 0);
-  openOv({ t: 'act', type, a: ST.me, b: '', from: iso(n), to: iso(n), from2: '', status: type === 'other' ? 'บ่าย' : 'เช้า', reason: '', preview: null, err: '', done: null, nx: 'from2' });
+// swap on that day only · trade = the friend works our shift, we work the friend's on another day
+const WAYS = [['same', 'สลับเฉพาะวันนั้น', 'แลกเช้ากับบ่ายของวันเดียวกัน'], ['trade', 'แทนกะกัน', 'เพื่อนเข้าแทนเรา แล้วเราแทนคืนวันอื่น']];
+function actOpen(type, day, who) {
+  freshen(); closeSheet();
+  const n = Math.max(today(), day || ST.cal.sel || 0);
+  // opened from a day: that day is the first one, the next click in the month (computer) is the last one
+  const seed = !!day;
+  openOv({ t: 'act', type, way: 'same', picks: [], seed, anchor: seed && !!ACTS[type].range, more: {}, a: who || (ST.D.people.includes(ST.me) ? ST.me : ST.D.people[0]), b: '', from: iso(n), to: iso(n), from2: '', status: type === 'other' ? 'บ่าย' : 'เช้า', reason: '', preview: null, err: '', done: null, nx: 'from2' });
 }
 function actReq(o) {
   const A = ACTS[o.type], q = { type: o.type, a: o.a, reason: o.reason.trim(), cover: '*' };
   if (A.friend) q.b = o.b;
+  if (A.undo || o.way === 'trade') { q.picks = o.picks.slice().sort(); q.from = q.picks[0] || ''; return q; }
   if (A.range) { q.from = o.from; q.to = o.to < o.from ? o.from : o.to; }
   if (A.two) { q.from = o.from; q.from2 = o.from2; }
   if (A.shift || A.status) q.status = o.status;
   return q;
 }
+// the days that can be traded: a on mornings while b is on afternoons (a works b's afternoon), and the other way round
+function tradeSides(o) {
+  const last = ST.D.days[ST.D.days.length - 1][0], out = { am: [], pm: [] };
+  if (o.b) for (let n = today(); n <= last; n++) { const x = stOf(n, o.a), y = stOf(n, o.b); if (x === 'เช้า' && y === 'บ่าย') out.am.push(n); if (x === 'บ่าย' && y === 'เช้า') out.pm.push(n); }
+  return out;
+}
+const tradePicked = (o, S = tradeSides(o)) => ({ am: S.am.filter(n => o.picks.includes(iso(n))), pm: S.pm.filter(n => o.picks.includes(iso(n))) });
+// another person / way / day: keep what still fits, start with the day the person came from
+function tradeFix(o) {
+  if (o.type !== 'swap' || o.way !== 'trade') return;
+  const S = tradeSides(o), all = S.am.concat(S.pm);
+  o.picks = o.picks.filter(x => all.includes(fromIso(x)));
+  if (!o.picks.length && o.seed) o.picks = S.am.concat(S.pm).filter(n => n >= fromIso(o.from) && n <= fromIso(o.to)).map(iso);
+}
+// the days offered for giving back: after the days already picked first, earlier ones only if there are not enough
+function tradeOffer(S, P, k) {
+  const other = P[k === 'am' ? 'pm' : 'am'], need = other.length - P[k].length, free = S[k].filter(n => !P[k].includes(n)), z = Math.max(...other);
+  return need > 0 && free.length >= need ? free.filter(n => n > z).concat(free.filter(n => n < z).reverse()).slice(0, need).sort((a, b) => a - b) : [];
+}
+function tradeLack(o) {
+  const { am, pm } = tradePicked(o), d = am.length - pm.length;
+  return !am.length && !pm.length ? 'เลือกวันที่จะแทนกะกันทั้ง 2 ฝั่ง' : d ? `เลือกวันที่${d > 0 ? o.b : o.a}เข้าบ่ายแทนอีก ${Math.abs(d)} วัน ให้เท่ากัน` : '';
+}
+function tradeTap(o, n) {
+  const S = tradeSides(o), x = iso(n);
+  if (!o.b) return toast('เลือกก่อนว่าแทนกะกับใคร');
+  if (!S.am.includes(n) && !S.pm.includes(n)) return toast(`วันนี้ ${o.a} กับ ${o.b} ไม่ได้เข้าคนละกะ เลือกวันที่คนหนึ่งเช้า อีกคนบ่าย`);
+  o.picks = o.picks.includes(x) ? o.picks.filter(y => y !== x) : o.picks.concat(x);
+  o.preview = null; o.err = ''; renderOv();
+}
+function tradeHtml(o) {
+  if (!o.b) return '';
+  const S = tradeSides(o), P = tradePicked(o, S), lack = tradeLack(o);
+  const side = (k, who, inst) => {
+    const have = P[k], need = P[k === 'am' ? 'pm' : 'am'].length - have.length, give = tradeOffer(S, P, k), weeks = [...new Set(S[k].map(n => n - (wd(n) + 6) % 7))];
+    let h = `<div class="tr"><div class="h">${av(who, 'sm')}<b>วันที่${who === ST.me ? 'คุณ' : esc(who)}เข้าบ่ายแทน${inst === ST.me ? 'คุณ' : esc(inst)}</b><span class="cnt ${have.length && !need ? 'ok' : ''}">${have.length ? `${have.length} วัน` : 'ยังไม่เลือก'}</span></div>`;
+    if (!S[k].length) return h + '<p class="muted small" style="margin:8px 0 0">ในตารางตอนนี้ไม่มีวันแบบนี้</p></div>';
+    if (wide()) h += have.length ? `<div class="picks">${have.map(n => `<button class="s-pm" data-act="trTap" data-n="${n}" aria-label="เอา ${esc(dDay(n))} ออก">${esc(dDay(n))}${I.x}</button>`).join('')}</div>` : '<p class="muted small" style="margin:8px 0 0">คลิกวันที่ไม่จางในปฏิทิน</p>';
+    else {
+      const show = weeks.slice(0, Math.max(o.more[k] || 3, weeks.findIndex(w => have.some(n => n >= w && n < w + 7)) + 1)); let mo = '';
+      h += show.map(w => { const t = MONS[dt(w + 3).getUTCMonth()], y = mo === t ? '' : `<div class="mo">${t} ${yOf(w + 3)}</div>`; mo = t;
+        return `${y}<div class="wk">${[0, 1, 2, 3, 4, 5, 6].map(i => { const n = w + i, can = S[k].includes(n), on = have.includes(n); return `<button class="s-pm ${on ? 'on' : ''}" data-act="trTap" data-n="${n}" ${can ? '' : 'disabled'} aria-pressed="${on}" aria-label="${esc(dDay(n))}"><small>${DOW[wd(n)]}</small>${dt(n).getUTCDate()}</button>`; }).join('')}</div>`; }).join('');
+      if (weeks.length > show.length) h += `<button class="btn sm full" style="margin-top:8px" data-act="trMore" data-v="${k}" data-n="${show.length + 4}">ดูสัปดาห์ต่อไป</button>`;
+    }
+    if (give.length) h += `<button class="btn sm full" style="margin-top:8px" data-act="trFill" data-v="${k}">เลือกให้: ${give.length > 3 ? `${give.length} วัน ${esc(dShort(give[0]))} – ${esc(dShort(give[give.length - 1]))}` : give.map(n => esc(dDay(n))).join(', ')}</button>`;
+    return h + '</div>';
+  };
+  return `<div class="fld"><label>เลือกวัน</label>${side('am', o.a, o.b)}${side('pm', o.b, o.a)}
+    ${lack ? alertBox('info', esc(lack)) : alertBox('ok', `ครบแล้ว แทนกัน ${P.am.length} วันต่อ ${P.pm.length} วัน`)}</div>`;
+}
 async function actCheck(o) {
   const A = ACTS[o.type];
   if (A.friend && !o.b) { o.err = 'เลือกว่าแลกกับใคร'; return renderOv(); }
+  if (o.way === 'trade' && tradeLack(o)) { o.err = tradeLack(o); return renderOv(); }
   if (A.two && (!o.from || !o.from2)) { o.err = 'เลือกวันที่ทั้ง 2 วัน'; return renderOv(); }
   try { o.preview = await api('submitChange', actReq(o), false); o.err = ''; } catch (err) { o.err = err.message; o.preview = null; }
   renderOv();
@@ -1556,12 +1678,23 @@ function actHtml(o) {
   const A = ACTS[o.type], D = ST.D;
   if (o.done) return { main: doneHtml('เรียบร้อย', svSub(o.rid), o.done.warnings.length ? alertBox('bad', o.done.warnings.map(esc).join('<br>')) : '', o.rid),
     bar: `<button class="btn pri wide" data-act="closeOv">เสร็จ</button>` };
-  let h = ovHead(A.t) + alertBox('info', esc(A.help));
-  const pick = (label, f, list) => `<div class="fld"><label>${label}</label><div class="opts" style="${pcols(list.length)}">${list.map(k =>
+  let h = ovHead(o.title || A.t) + (A.help ? alertBox('info', esc(A.help)) : '');
+  if (A.undo) {
+    const way = (on, v, t, d) => `<button class="ty way ${on ? 'on' : ''}" data-act="undoRun" data-v="${v}"><span class="rd"></span><div class="grow"><div class="a">${t}</div><div class="b">${d}</div></div></button>`, one = o.picks.length === 1, r0 = o.run.map(fromIso);
+    if (o.run.length > 1) h += way(one, 'one', `เฉพาะ ${esc(dDay(fromIso(o.day)))}`, '1 วัน') + way(!one, 'all', 'ทั้งชุดที่ติดกัน', `${o.run.length} วัน (${esc(dShort(r0[0]))} – ${esc(dShort(r0[r0.length - 1]))})`);
+    if (wide()) return { main: h + dkResult(o) };
+    if (o.err) h += alertBox('bad', esc(o.err));
+    h += o.preview ? previewHtml(o.preview) : o.err ? '' : '<div class="spin"></div>';
+    return { main: h, bar: `<button class="btn" data-act="closeOv">ไม่ยกเลิก</button><button class="btn bad wide" data-act="actSave" ${o.preview && o.preview.changes.length ? '' : 'disabled'}>${I.check}ยืนยันยกเลิก</button>` };
+  }
+  if (A.ways && D.trade) h += WAYS.map(([v, t, d]) => `<button class="ty way ${o.way === v ? 'on' : ''}" data-act="actSet" data-f="way" data-v="${v}" aria-pressed="${o.way === v}"><span class="rd"></span><div class="grow"><div class="a">${t}</div><div class="b">${d}</div></div></button>`).join('');
+  const pick = (label, f, list) => wide() && list.length < 5 ? `<div class="fld"><label>${label}</label><div class="ppick" style="grid-template-columns:repeat(${list.length},minmax(0,1fr))">${list.map(k => `<button class="up ${o[f] === k ? 'on' : ''}" data-act="actSet" data-f="${f}" data-v="${esc(k)}">${av(k, 'sm')}${esc(k)}</button>`).join('')}</div></div>`
+    : `<div class="fld"><label>${label}</label><div class="opts" style="${pcols(list.length)}">${list.map(k =>
     `<button class="opt ${o[f] === k ? 'on' : ''}" data-act="actSet" data-f="${f}" data-v="${esc(k)}">${k === '*' ? 'ทุกคน' : av(k, 'sm') + esc(k)}</button>`).join('')}</div></div>`;
   if (ST.admin || o.type === 'doc') h += pick(o.type === 'doc' ? 'ใครรวมเอกสาร' : 'ของใคร', 'a', (A.all ? ['*'].concat(D.people) : D.people).filter(k => ST.admin || k === ST.me));
   if (A.friend) h += pick('กับใคร', 'b', D.people.filter(k => k !== o.a));
-  if (A.range) h += `<div class="two"><div class="fld"><label>ตั้งแต่</label><input type="date" data-in="actFrom" value="${o.from}" min="${iso(today())}"></div>
+  if (o.way === 'trade') h += tradeHtml(o);
+  else if (A.range) h += `<div class="two"><div class="fld"><label>ตั้งแต่</label><input type="date" data-in="actFrom" value="${o.from}" min="${iso(today())}"></div>
     <div class="fld"><label>ถึง</label><input type="date" data-in="actTo" value="${o.to}" min="${o.from}"></div></div>`;
   if (A.two) h += `<div class="fld"><label>${A.two[0]}</label><input type="date" data-in="actFrom" value="${o.from}"></div>
     <div class="fld"><label>${A.two[1]}</label><input type="date" data-in="actFrom2" value="${o.from2}"></div>`;
@@ -1571,6 +1704,7 @@ function actHtml(o) {
   if (wide()) return { main: h + dkResult(o) };
   if (o.err) h += alertBox('bad', esc(o.err));
   if (o.preview) h += previewHtml(o.preview);
+  if (o.way === 'trade' && tradeLack(o)) return { main: h, bar: '<button class="btn pri wide" disabled>ตรวจสอบ</button>' };
   return { main: h, bar: o.preview && o.preview.changes.length
     ? `<button class="btn" data-act="actEdit">แก้ไข</button>${okBtn('actSave', 'บันทึก', true)}`
     : `<button class="btn pri wide" data-act="actCheck">ตรวจสอบ</button>` };
@@ -1801,12 +1935,13 @@ function holNames() {
   return out;
 }
 // one line per shift / leave kind, regular days off last: "เช้า  A B C"
+const isSwap = x => /^(สลับกะ|แทนกะ|แลกวันหยุด) /.test(topTxt(x));
 function dkLines(r) {
   const by = {};
   r.cols.forEach((k, i) => { const s = r.st[i]; if (kindOf(s)) (by[s] = by[s] || []).push(k); });
   const rank = s => ({ am: 0, pm: 1, leave: 2, off: 3 })[kindOf(s)];
   return Object.keys(by).sort((a, b) => rank(a) - rank(b)).map(s => `<span class="gb ${SCLS[s] || 's-none'}"><b>${esc(SHORT[s] || s)}</b>${by[s].map(k =>
-    `<span class="${k === ST.me ? 'me' : ''}">${esc(k)}${r.doc === k ? ic('doc') : ''}</span>`).join('')}</span>`).join('');
+    `<span class="${k === ST.me ? 'me' : ''}">${esc(k)}${r.doc === k ? ic('doc') : ''}${isSwap(r.lock[r.cols.indexOf(k)]) ? ic('swap') : ''}</span>`).join('')}</span>`).join('');
 }
 function dkCal(o) {
   const D = ST.D, { y, m } = ST.cal, n0 = today(), H = holNames();
@@ -1834,7 +1969,7 @@ function dkCal(o) {
     h += `<button class="${cls}" ${r ? `data-act="dkDay" data-n="${n}"` : 'disabled'} title="${esc(dLong(n))}${H[n] ? ' · ' + esc(H[n]) : ''}"><span class="h"><span class="n">${dt(n).getUTCDate()}</span>
       ${pick && pick[1] ? '' : H[n] ? `<span class="hn">${esc(H[n])}</span>` : ''}${pick && pick[1] ? `<span class="tagx">${esc(pick[1])}</span>` : r && r.warn && !r.old ? `<span class="warn" title="${esc(r.warn)}">${I.warn}</span>` : ''}</span>${body}</button>`;
   }
-  h += `</div><div class="legend dl">${mine ? '' : `<span class="s-doc" style="color:var(--muted)">${ic('doc', 's')}รวมเอกสาร</span>${inTeam ? '<span><u style="font-weight:600;color:var(--ink)">ขีดเส้นใต้</u>คุณ</span>' : ''}`}<span style="color:var(--bad)">${ic('warn', 's')}<span class="muted">กะวันนั้นขาดคนหรือเกิน</span></span></div>`;
+  h += `</div><div class="legend dl">${mine ? '' : `<span class="s-doc" style="color:var(--muted)">${ic('doc', 's')}รวมเอกสาร</span><span class="muted">${ic('swap', 's')}สลับหรือแทนกะ</span>${inTeam ? '<span><u style="font-weight:600;color:var(--ink)">ขีดเส้นใต้</u>คุณ</span>' : ''}`}<span style="color:var(--bad)">${ic('warn', 's')}<span class="muted">กะวันนั้นขาดคนหรือเกิน</span></span></div>`;
   setTimeout(() => loadOldMonth(y, m), 0);
   return h;
 }
@@ -1842,19 +1977,24 @@ function dkCal(o) {
 function dkPicked(o, n, it, p) {
   if (o.t === 'book') return it ? (it.cancel ? ['cx', 'ยกเลิก'] : [p.adv ? 'pk adv' : 'pk', KSHORT[it.kind]]) : o.want === n ? ['pk', 'เลือกประเภท'] : null;
   const A = ACTS[o.type], a = fromIso(o.from), b = fromIso(o.to);
+  if (A.undo) return o.picks.some(x => fromIso(x) === n || mateDay(topTxt(lockOf(fromIso(x), o.a))) === n) ? ['cx', 'ยกเลิก'] : null;
+  if (o.way === 'trade') return o.picks.includes(iso(n)) ? ['pk', `${stOf(n, o.a) === 'เช้า' ? o.a : o.b}บ่าย`] : null;
   if (A.two) return n === a ? ['pk', o.type === 'moveOff' ? 'มาทำ' : 'วันที่ 1'] : n === fromIso(o.from2) ? ['pk', o.type === 'moveOff' ? 'หยุดแทน' : 'วันที่ 2'] : null;
   return n >= a && n <= b ? ['pk', ''] : null;
 }
 function dkCan(o, n) {
   const r = ST.byDay[n];
   if (!r || r.old || n < today()) return false;
+  if (o.t === 'act' && (o.type === 'undo' || o.way === 'trade')) { const x = [stOf(n, o.a), stOf(n, o.b)]; return o.type === 'undo' ? !!dkPicked(o, n) : !!o.b && x.includes('เช้า') && x.includes('บ่าย'); }
   return o.t !== 'book' || !!o.items[n] || ['am', 'pm', 'leave'].includes(kindOf(stOf(n, o.a)));
 }
 function dkTip(o) {
   if (o.direct) return 'คลิกวันที่ลงหยุดไว้วันอื่น ถ้าจะยกเลิกพร้อมกัน';
   if (o.t === 'book') return o.want != null ? `จะหยุด ${dDay(o.want)} เลือกประเภททางขวา` : o.type ? `คลิกวันที่${o.a === ST.me ? 'คุณ' : ` ${o.a} `}จะหยุด ${o.ref ? `1 วัน ด้วยสิทธิ์ที่เลือก คลิกวันอื่นคือย้าย` : `(${KL[o.type][1]}) คลิกซ้ำคือไม่เลือก`}` : 'เลือกประเภทวันหยุดทางขวา แล้วคลิกวันในปฏิทิน';
   const A = ACTS[o.type];
+  if (A.undo) return 'ดูผลทางขวา แล้วกดยืนยันยกเลิก';
   if (A.friend && !o.b) return 'เลือกเพื่อนทางขวาก่อน แล้วคลิกวันในปฏิทิน';
+  if (o.way === 'trade') return tradeLack(o) || 'ครบแล้ว ดูผลทางขวา แล้วกดบันทึก';
   if (A.two) return `คลิกวันในปฏิทิน: ${A.two[o.nx === 'from2' ? 1 : 0]}`;
   return o.anchor ? 'คลิกวันสุดท้าย ถ้าหลายวัน' : 'คลิกวันในปฏิทิน ถ้าหลายวันให้คลิกวันแรกแล้ววันสุดท้าย';
 }
@@ -1867,6 +2007,9 @@ function dkDay(n) {
 }
 function dkActTap(o, n) {
   if (n < today()) return toast('วันที่ผ่านไปแล้ว แก้ในแอปไม่ได้');
+  if (o.type === 'undo') return;
+  if (o.way === 'trade') return tradeTap(o, n);
+  o.seed = true;
   if (ACTS[o.type].two) { const f = o.nx === 'from2' ? 'from2' : 'from'; o[f] = iso(n); o.nx = f === 'from' ? 'from2' : 'from'; }
   else if (o.anchor && n >= fromIso(o.from)) { o.to = iso(n); o.anchor = false; }
   else { o.from = o.to = iso(n); o.anchor = true; }
@@ -1889,10 +2032,7 @@ function dkPanel(o) {
   const n = ST.cal.sel != null && ST.byDay[ST.cal.sel] ? ST.cal.sel : today(), r = ST.byDay[n], n0 = today(), D = ST.D, me = ST.me;
   let h = dayHtml(n);
   if (r && !r.old && n >= n0 && (D.people.includes(me) || ST.admin)) {
-    const q = (a, i, t) => `<button data-act="act:${a}">${I[i]}${t}</button>`, kd = kindOf(stOf(n, me)), work = ['am', 'pm'].includes(kd), all = ST.admin;
-    const list = [(work || all) && q('swap', 'swap', 'สลับกะ'), (kd === 'am' || all) && q('doc', 'doc', 'รวมเอกสารแทน'), (kd === 'off' || all) && q('workOff', 'bag', 'มาทำงานวันหยุด'),
-      (kd === 'off' || all) && q('moveOff', 'cal', 'ย้ายวันหยุด'), (kd === 'off' || all) && q('swapOff', 'calswap', 'แลกวันหยุด'), all && q('other', 'pencil', 'เปลี่ยนสถานะ'), all && q('reset', 'undo', 'คืนคิวปกติ')].filter(Boolean);
-    if (list.length) h += `<div class="sect">แก้กะวันนี้</div><div class="quick">${list.join('')}</div>`.replace('แก้กะวันนี้', n === n0 ? 'แก้กะวันนี้' : `แก้กะ ${esc(dDay(n))}`);
+    h += quickHtml(n);
   }
   if (D.cols.includes(me)) {
     const rp = repOf(me, D.leave.year), up = myLeaveRanges(me, n0, D.days[D.days.length - 1][0]).slice(0, 4);
@@ -1906,14 +2046,14 @@ function dkPanel(o) {
 function dkCheck(o) {
   const A = o.t === 'act' ? ACTS[o.type] : null, req = A ? actReq(o) : bookReq(o);
   const sig = JSON.stringify(Object.assign({}, req, { reason: '', hrNote: '' })) + (here(ST.D) ? ST.ver : '');
-  if (o.sig === sig) return;
-  o.sig = sig; clearTimeout(o.tm);
+  if (o.sig === sig && (o.preview || o.err || o.checking || o.idle)) return;      // the same name / date chosen again clears the preview: check again
+  o.sig = sig; o.idle = false; clearTimeout(o.tm);
   if (o.preview) o.last = o.preview;
   o.preview = null; o.err = ''; o.checking = false;
   const plan = A ? {} : bookPlan(o), bad = Object.keys(plan).find(n => plan[n].err || plan[n].wait);
-  const ready = A ? (!A.friend || o.b) && (!A.two || (o.from && o.from2)) : req.items.length && !bad;
+  const ready = A ? (!A.friend || o.b) && (o.way !== 'trade' || !tradeLack(o)) && (!A.two || (o.from && o.from2)) : req.items.length && !bad;
   if (bad && plan[bad].err) o.err = plan[bad].err;
-  if (!ready) { o.last = null; if (bad && plan[bad].wait) o.sig = ''; return setTimeout(() => { if (panelOv() === o) render(); }, 0); }
+  if (!ready) { o.last = null; o.idle = true; if (bad && plan[bad].wait) o.sig = ''; return setTimeout(() => { if (panelOv() === o) render(); }, 0); }
   if (here(ST.D)) {
     try { const x = tryHere(ST.D, A ? 'submitChange' : 'submitBatch', [req, false]); if (x) { o.preview = x.res; o.last = null; return; } } catch (e) { o.err = e.message; o.last = null; return; }
   }
@@ -1963,6 +2103,7 @@ function dkBook(o) {
 function dkAct(o) {
   const x = actHtml(o);
   if (o.done) return { key: 'done', body: x.main, foot: '<button class="btn pri" data-act="closeOv">เสร็จ</button>' };
+  if (o.type === 'undo') return { key: 'act', body: x.main, foot: `<button class="btn" style="flex:0 0 auto" data-act="closeOv">ไม่ยกเลิก</button><button class="btn bad" data-act="actSave" ${canSave(o) ? '' : 'disabled'}>${I.check}ยืนยันยกเลิก</button>` };
   return { key: 'act', body: x.main, foot: `<button class="btn" style="flex:0 0 auto" data-act="closeOv">ปิด</button><button class="btn pri" data-act="actSave" ${canSave(o) ? '' : 'disabled'}>${I.check}บันทึก</button>` };
 }
 
@@ -2171,7 +2312,7 @@ document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]');
   if (!el || el.disabled) return;
   const act = el.dataset.act, v = el.dataset.v, n = el.dataset.n != null ? +el.dataset.n : null, o = ST.ov[ST.ov.length - 1];
-  if (act.startsWith('act:')) return actOpen(act.slice(4));
+  if (act.startsWith('act:')) return actOpen(act.slice(4), n, el.dataset.k);
   if (act.startsWith('dk')) return dkClick(act, v, n);
   switch (act) {
     case 'retry': ST.screen = 'app'; render(); return refresh();
@@ -2206,7 +2347,12 @@ document.addEventListener('click', async e => {
     case 'bkDel': delete o.items[n]; if (!Object.keys(o.items).length) { o.step = 'pick'; return renderOv(); } return bookCheck(o);
     case 'bkSave': el.disabled = true; return bookSave(o);
     case 'bkSeeCal': { closeOv(); ST.tab = 'cal'; ST.cal.y = yOf(n); ST.cal.m = dt(n).getUTCMonth(); ST.cal.sel = n; ST.cal.mode = 'me'; return render(); }
-    case 'actSet': o[el.dataset.f] = v; o.preview = null; if (el.dataset.f === 'a' && o.b === v) o.b = ''; return renderOv();
+    case 'actSet': o[el.dataset.f] = v; o.preview = null; if (el.dataset.f === 'a' && o.b === v) o.b = ''; o.err = ''; tradeFix(o); return renderOv();
+    case 'trTap': return tradeTap(o, n);
+    case 'trMore': o.more[v] = n; return renderOv();
+    case 'trFill': { const S = tradeSides(o); o.picks = o.picks.concat(tradeOffer(S, tradePicked(o, S), v).map(iso)); o.preview = null; o.err = ''; return renderOv(); }
+    case 'undoAct': return undoOpen(el.dataset.k, n);
+    case 'undoRun': o.picks = v === 'all' ? o.run.slice() : [o.day]; o.preview = null; renderOv(); return wide() ? null : actCheck(o);
     case 'actCheck': return actCheck(o);
     case 'actEdit': o.preview = null; return renderOv();
     case 'actSave': el.disabled = true; if (here(ST.D) && saveOn(o, 'submitChange', actReq(o))) return; o.saving = true; try { o.done = await api('submitChange', actReq(o), true); refresh(true); } catch (err) { o.err = err.message; o.preview = null; } o.saving = false; return renderOv();
@@ -2266,8 +2412,8 @@ document.addEventListener('change', e => {
   if (el.dataset.ch === 'photo') return photoPick(o, el.files && el.files[0]);
   if (el.dataset.ch === 'bkCover') { o.cover = el.value; return bookCheck(o); }
   if (el.dataset.ch === 'actStatus') { o.status = el.value; o.preview = null; return renderOv(); }
-  if (el.dataset.in === 'actFrom') { o.from = el.value; if (o.to < o.from) o.to = o.from; o.preview = null; return renderOv(); }
-  if (el.dataset.in === 'actTo') { o.to = el.value; o.preview = null; return renderOv(); }
+  if (el.dataset.in === 'actFrom') { o.from = el.value; o.seed = true; if (o.to < o.from) o.to = o.from; o.preview = null; return renderOv(); }
+  if (el.dataset.in === 'actTo') { o.to = el.value; o.seed = true; o.preview = null; return renderOv(); }
   if (el.dataset.in === 'actFrom2') { o.from2 = el.value; o.preview = null; return renderOv(); }
   if (el.dataset.in === 'bkReason' || el.dataset.in === 'bkHr') { if (o.step === 'check') bookCheck(o); }
 });
