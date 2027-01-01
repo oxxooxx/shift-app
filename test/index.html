@@ -260,8 +260,18 @@ input[type=text],input[type=date],input[type=password],input[type=tel],select{wi
 .wk button:disabled{background:none;color:var(--muted);opacity:.4;font-weight:var(--w)}
 .wk button.on{background:var(--pri);color:var(--pri-ink)}
 .picks{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.picks button{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 12px;border-radius:var(--rf);background:var(--cs);color:var(--c);font-size:var(--t4);font-weight:var(--b)}
+.picks button{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 12px;border-radius:var(--rf);background:var(--cs);color:var(--c);font-size:var(--t4);font-weight:var(--b)}
 .picks .ic{width:14px;height:14px}
+.pn .picks button{min-height:36px}
+.ptools{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.ptools .btn{flex:1}
+/* days to take back: the names stay readable under the mark */
+.cal.team .cd.cx{--c:var(--bad);background:var(--bad-soft);outline:2px solid var(--bad);outline-offset:-2px;z-index:1}
+.cal.team .cd.also,.mc.also{outline:2px dashed var(--bad);outline-offset:-2px}
+.cal.team .cd.no{opacity:.45}.cal.team .cd.no.out{opacity:.25}
+.cd .cxm{position:absolute;top:2px;right:2px;color:var(--bad)}.cd .cxm .ic{width:12px;height:12px;display:block;stroke-width:3}
+.edm{width:8px;height:8px;border-radius:50%;background:var(--pri);flex:none}.cd .edm{position:absolute;top:4px;left:4px}
+.legend i.edm{border-radius:50%;width:8px;height:8px;background:var(--pri);box-shadow:none}
+.opt.dir{min-height:56px;line-height:1.3;font-weight:var(--b)}.opt.dir small{display:block;font-size:var(--t4);font-weight:var(--w);color:var(--muted)}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .two input[type=date]{padding:0 12px}
 .opts{display:grid;gap:8px}
@@ -400,7 +410,7 @@ input[type=text],input[type=date],input[type=password],input[type=tel],select{wi
 .mc.cx{box-shadow:inset 0 0 0 3px var(--bad);background:var(--bad-soft)}
 .mc.fresh{box-shadow:inset 0 0 0 3px var(--ok)}
 .mc .tagx{margin-left:auto;font-size:12px;line-height:20px;font-weight:var(--b);border-radius:var(--rf);padding:0 8px;background:var(--ok);color:var(--card);white-space:nowrap;flex:none}
-.mc.adv .tagx{background:var(--warn)}.mc.cx .tagx{background:var(--bad)}
+.mc.adv .tagx{background:var(--warn)}:is(.mc.cx,.mc.also) .tagx{background:var(--bad)}
 .mg.choose .mc.no{cursor:not-allowed}
 .mg.choose .mc.no .gb{opacity:.55}
 .legend.dl{margin:8px 4px 0}
@@ -474,7 +484,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:var(--t4)}
    ============================================================ */
 const CFG = window.APP_CONFIG || {};
 const DEMO = !CFG.api, TEST = !DEMO && !!CFG.test;         // TEST = works on a copy of the sheet, next to the real app on the same site
-const VERSION = '3.4';
+const VERSION = '3.5';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const jsq = v => esc(JSON.stringify(v));
@@ -653,9 +663,9 @@ function hereCan(fn, args) {
 const qKey = it => 'q:' + it.rid;
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 const keepOf = (o, ks) => JSON.parse(JSON.stringify(Object.fromEntries(ks.map(k => [k, o[k]]))));
-const redoOf = o => keepOf(o, o.t === 'book' ? ['t', 'a', 'y', 'm', 'type', 'ref', 'adv', 'items', 'cover', 'reason', 'hrNote', 'direct'] : ['t', 'type', 'a', 'b', 'from', 'to', 'from2', 'status', 'reason', 'nx', 'way', 'picks', 'seed', 'more', 'title', 'run', 'day']);
+const redoOf = o => keepOf(o, o.t === 'book' ? ['t', 'a', 'y', 'm', 'type', 'ref', 'adv', 'items', 'cover', 'reason', 'hrNote', 'direct'] : ['t', 'type', 'a', 'b', 'from', 'to', 'from2', 'status', 'reason', 'nx', 'way', 'dir', 'dirBy', 'picks', 'seed', 'more', 'title', 'run', 'day', 'y', 'm']);
 function titleOf(fn, q) {
-  if (q.picks) return `${q.type === 'undo' ? 'ยกเลิกรายการ' : 'แทนกะกัน'} · ${q.a}${q.b ? ` กับ ${q.b}` : ''} · ${q.picks.slice(0, 4).map(x => dShort(fromIso(x))).join(', ')}${q.picks.length > 4 ? ` และอีก ${q.picks.length - 4} วัน` : ''}`;
+  if (q.picks) return `${{ undo: 'ยกเลิกรายการ', reset: 'คืนคิวปกติ' }[q.type] || (q.way === 'same' ? 'สลับกะ' : 'แทนกะกัน')} · ${q.a === '*' ? 'ทุกคน' : q.a}${q.b ? ` กับ ${q.b}` : ''} · ${q.picks.slice(0, 4).map(x => dShort(fromIso(x))).join(', ')}${q.picks.length > 4 ? ` และอีก ${q.picks.length - 4} วัน` : ''}`;
   if (fn === 'submitChange') return `${ACTS[q.type] ? ACTS[q.type].t : 'แก้กะ'} · ${q.a === '*' ? 'ทุกคน' : q.a}${q.b ? ` กับ ${q.b}` : ''} · ${dShort(fromIso(q.from))}${q.to && q.to !== q.from ? ` – ${dShort(fromIso(q.to))}` : q.from2 ? ` กับ ${dShort(fromIso(q.from2))}` : ''}`;
   const ds = q.items.map(x => dShort(fromIso(x.date)));
   return `${q.items.every(x => x.cancel) ? 'ยกเลิกวันหยุด' : 'ลงวันหยุด'} · ${q.a} · ${ds.slice(0, 3).join(', ')}${ds.length > 3 ? ` และอีก ${ds.length - 3} วัน` : ''}`;
@@ -949,7 +959,10 @@ function signOut(msg) {
 function fitNames() {
   // one font size for every name (11px down to 9.5px) so the calendar reads evenly; a name still too long at 9.5px
   // gets its letters squeezed a little (scaleX) instead of being cut · keep 3px clear on each side of the text
-  const cal = document.querySelector('.cal'), ps = cal ? [...cal.querySelectorAll('.pp')] : [];
+  document.querySelectorAll('.cal').forEach(fitCal);
+}
+function fitCal(cal) {
+  const ps = [...cal.querySelectorAll('.pp')];
   if (!ps.length) return;
   ps.forEach(p => { p.firstChild.style.transform = ''; });
   const room = p => p.clientWidth - 4, wide = p => p.firstChild.getBoundingClientRect().width;
@@ -1176,9 +1189,9 @@ function undoOpen(k, n) {
   if (it.kind !== 'ย้ายวันหยุด') [-1, 1].forEach(s => { for (let d = n + s, gap = 0; ST.byDay[d] && d >= today() && gap < 3; d += s) { if (like(d)) { run.push(d); gap = 0; } else if (['am', 'pm'].includes(kindOf(stOf(d, k)))) break; else gap++; } });
   run.sort((a, b) => a - b);
   closeSheet();
-  const o = { t: 'act', type: 'undo', a: k, b: '', from: iso(n), to: iso(n), from2: '', day: iso(n), run: run.map(iso), picks: [iso(n)], title: undoTitle(it, k), reason: '', status: '', preview: null, err: '', done: null };
+  const o = { t: 'act', type: 'undo', a: k, b: '', y: yOf(n), m: dt(n).getUTCMonth(), from: iso(n), to: iso(n), from2: '', day: iso(n), run: run.map(iso), picks: [iso(n)], title: undoTitle(it, k), reason: '', status: '', preview: null, err: '', done: null };
   openOv(o);
-  if (!wide()) actCheck(o);
+  if (!wide()) actCheck(o, true);      // the month stays in view, the result is under it
 }
 
 // ---------- 📅 calendar ----------
@@ -1362,6 +1375,7 @@ function renderOv() {
   document.body.style.overflow = 'hidden';
   if (same) box.querySelector('.ov').scrollTop = top;
   if (o.t === 'photo' && o.step === 'crop') cropPaint(o);
+  const cal = box.querySelector('.cal.team'); if (cal) fitCal(cal);
 }
 const ovHead = (title, sub, act) => `<div class="ovhd"><button class="icobtn" data-act="${act || 'closeOv'}" aria-label="${act ? 'กลับ' : 'ปิด'}">${act ? I.left : I.x}</button><h1>${esc(title)}${sub ? `<div class="small muted">${esc(sub)}</div>` : ''}</h1></div>`;
 const okBtn = (act, t, on) => `<button class="btn pri wide" data-act="${act}" ${on ? '' : 'disabled'}>${I.check}${t}</button>`;
@@ -1594,7 +1608,7 @@ const ACTS = {
   moveOff: { t: 'ย้ายวันหยุด', help: 'มาทำงานวันหยุดประจำ แล้วไปหยุดอีกวันแทนเลย (ต้องหลังวันที่มาทำ)', two: ['มาทำงานวันที่ (วันหยุดประจำ)', 'ไปหยุดแทนวันที่'], shift: true },
   doc: { t: 'รวมเอกสารแทน', help: 'ให้คนนี้รวมเอกสารแทนในวันที่เลือก (ต้องเข้ากะเช้าวันนั้น)', range: true },
   other: { t: 'เปลี่ยนสถานะ (อื่นๆ)', help: 'ใช้เมื่อไม่มีแบบไหนตรง', range: true, status: true, admin: true },
-  reset: { t: 'คืนคิวปกติ', help: 'กลับเป็นตามคิวปกติ ทั้งของคนที่เลือกและคู่ที่สลับ แทนกะ แลกวันหยุด หรือเข้าบ่ายแทนกัน', range: true, all: true, admin: true },
+  reset: { t: 'คืนคิวปกติ', help: 'กลับเป็นตามคิวปกติ พร้อมคู่ที่สลับ แทนกะ แลกวันหยุด หรือเข้าบ่ายแทนกัน', range: true, all: true, admin: true },
   undo: { t: 'ยกเลิกรายการ', help: '', undo: true },
 };
 // swap on that day only · trade = the friend works our shift, we work the friend's on another day
@@ -1604,30 +1618,66 @@ function actOpen(type, day, who) {
   const n = Math.max(today(), day || ST.cal.sel || 0);
   // opened from a day: that day is the first one, the next click in the month (computer) is the last one
   const seed = !!day;
-  openOv({ t: 'act', type, way: 'same', picks: [], seed, anchor: seed && !!ACTS[type].range, more: {}, a: who || (ST.D.people.includes(ST.me) ? ST.me : ST.D.people[0]), b: '', from: iso(n), to: iso(n), from2: '', status: type === 'other' ? 'บ่าย' : 'เช้า', reason: '', preview: null, err: '', done: null, nx: 'from2' });
+  const a = who || (ST.D.people.includes(ST.me) ? ST.me : ST.D.people[0]);
+  openOv({ t: 'act', type, way: 'same', dir: seed && stOf(n, a) === 'บ่าย' ? 'pm' : 'am', y: yOf(n), m: dt(n).getUTCMonth(), picks: seed && type === 'reset' && n === day ? [iso(n)] : [], seed, anchor: seed && !!ACTS[type].range, more: {}, a, b: '', from: iso(n), to: iso(n), from2: '', status: type === 'other' ? 'บ่าย' : 'เช้า', reason: '', preview: null, err: '', done: null, nx: 'from2' });
 }
 function actReq(o) {
   const A = ACTS[o.type], q = { type: o.type, a: o.a, reason: o.reason.trim(), cover: '*' };
   if (A.friend) q.b = o.b;
-  if (A.undo || o.way === 'trade') { q.picks = o.picks.slice().sort(); q.from = q.picks[0] || ''; return q; }
+  if (picky(o)) { q.picks = o.picks.slice().sort(); q.from = q.picks[0] || ''; if (A.friend) q.way = o.way; return q; }
   if (A.range) { q.from = o.from; q.to = o.to < o.from ? o.from : o.to; }
   if (A.two) { q.from = o.from; q.from2 = o.from2; }
   if (A.shift || A.status) q.status = o.status;
   return q;
 }
-// the days that can be traded: a on mornings while b is on afternoons (a works b's afternoon), and the other way round
+// ---------- picking days one by one: swap, trade, back to the queue, cancel an item ----------
+const multi = () => ST.D.trade === 2;                                     // the sheet still has older code: a swap / reset takes only from-to
+const picky = o => o.type === 'undo' || o.way === 'trade' || (multi() && ['swap', 'reset'].includes(o.type));
+const ranged = o => multi() && (o.type === 'reset' || (o.type === 'swap' && o.way === 'same'));
+const tapW = () => wide() ? 'คลิก' : 'แตะ', isMe = k => k === ST.me ? 'คุณ' : k;
+// the 2 people work opposite shifts that day: am = a on mornings (would take the afternoon), pm = the other way round
+function sideOf(o, n) {
+  const r = ST.byDay[n];
+  if (!o.b || !r || r.old || n < today()) return '';
+  const x = stOf(n, o.a), y = stOf(n, o.b);
+  return x === 'เช้า' && y === 'บ่าย' ? 'am' : x === 'บ่าย' && y === 'เช้า' ? 'pm' : '';
+}
 function tradeSides(o) {
   const last = ST.D.days[ST.D.days.length - 1][0], out = { am: [], pm: [] };
-  if (o.b) for (let n = today(); n <= last; n++) { const x = stOf(n, o.a), y = stOf(n, o.b); if (x === 'เช้า' && y === 'บ่าย') out.am.push(n); if (x === 'บ่าย' && y === 'เช้า') out.pm.push(n); }
+  if (o.b) for (let n = today(); n <= last; n++) { const s = sideOf(o, n); if (s) out[s].push(n); }
   return out;
 }
 const tradePicked = (o, S = tradeSides(o)) => ({ am: S.am.filter(n => o.picks.includes(iso(n))), pm: S.pm.filter(n => o.picks.includes(iso(n))) });
-// another person / way / day: keep what still fits, start with the day the person came from
-function tradeFix(o) {
-  if (o.type !== 'swap' || o.way !== 'trade') return;
-  const S = tradeSides(o), all = S.am.concat(S.pm);
-  o.picks = o.picks.filter(x => all.includes(fromIso(x)));
-  if (!o.picks.length && o.seed) o.picks = S.am.concat(S.pm).filter(n => n >= fromIso(o.from) && n <= fromIso(o.to)).map(iso);
+// was something entered on that day for k ('*' = anybody)
+function edited(n, k) {
+  const r = ST.byDay[n];
+  return !!r && !r.old && !!(k === '*' ? r.lock.some(Boolean) || r.docLock : lockOf(n, k) || (r.docLock && r.doc === k));
+}
+function canPick(o, n) {
+  const r = ST.byDay[n];
+  if (!r || r.old || n < today()) return false;
+  if (o.type === 'undo') return !!itemOf(n, o.a);
+  if (o.type === 'reset') return o.a === '*' || r.cols.includes(o.a);
+  const s = sideOf(o, n);
+  return !!s && (o.way === 'trade' || s === o.dir);
+}
+// days worth tapping: something was entered (reset) / an item that can be taken back here (undo)
+const dotOn = (o, n) => o.type === 'undo' ? canPick(o, n) : edited(n, o.a);
+// the picked day that day n is tied to (the other day of a trade / swapped day off)
+const mateOfPick = (o, n) => o.picks.find(x => mateDay(topTxt(lockOf(fromIso(x), o.a))) === n);
+// [class, label] of a day that is taken back: picked, or goes back together with a picked one
+function backMark(o, n) {
+  if (o.picks.includes(iso(n))) return ['cx', o.type === 'undo' ? 'ยกเลิก' : 'คืนคิว'];
+  const pv = o.preview || o.last;
+  return o.picks.length && (mateOfPick(o, n) || (pv && pv.changes.some(c => dmyIn(c.date) === n))) ? ['also', 'กลับด้วย'] : null;
+}
+// another person / way / direction: keep what still fits, start with the day the person came from
+function pickFix(o) {
+  if (!picky(o) || o.type === 'undo') return;
+  if (o.type === 'swap' && o.seed && !o.dirBy) o.dir = stOf(fromIso(o.from), o.a) === 'บ่าย' ? 'pm' : 'am';
+  o.rng = null;
+  o.picks = o.picks.filter(x => canPick(o, fromIso(x)));
+  if (!o.picks.length && o.seed && o.type === 'swap' && canPick(o, fromIso(o.from))) o.picks = [o.from];
 }
 // the days offered for giving back: after the days already picked first, earlier ones only if there are not enough
 function tradeOffer(S, P, k) {
@@ -1636,56 +1686,112 @@ function tradeOffer(S, P, k) {
 }
 function tradeLack(o) {
   const { am, pm } = tradePicked(o), d = am.length - pm.length;
-  return !am.length && !pm.length ? 'เลือกวันที่จะแทนกะกันทั้ง 2 ฝั่ง' : d ? `เลือกวันที่${d > 0 ? o.b : o.a}เข้าบ่ายแทนอีก ${Math.abs(d)} วัน ให้เท่ากัน` : '';
+  return !am.length && !pm.length ? 'เลือกวันที่จะแทนกะกันทั้ง 2 ฝั่ง' : d ? `เลือกวันที่${isMe(d > 0 ? o.b : o.a)}เข้าบ่ายแทนอีก ${Math.abs(d)} วัน ให้เท่ากัน` : '';
 }
-function tradeTap(o, n) {
-  const S = tradeSides(o), x = iso(n);
-  if (!o.b) return toast('เลือกก่อนว่าแทนกะกับใคร');
-  if (!S.am.includes(n) && !S.pm.includes(n)) return toast(`วันนี้ ${o.a} กับ ${o.b} ไม่ได้เข้าคนละกะ เลือกวันที่คนหนึ่งเช้า อีกคนบ่าย`);
-  o.picks = o.picks.includes(x) ? o.picks.filter(y => y !== x) : o.picks.concat(x);
+function whyNot(o, n) {
+  const d = dDay(n);
+  if (o.type === 'undo') return `${d} ${isMe(o.a)}ไม่มีรายการให้ยกเลิก`;
+  if (o.type === 'reset') return `${o.a} ไม่อยู่ในตารางวันนั้น`;
+  const s = sideOf(o, n);
+  return s ? `${d} ${isMe(o.a)}เข้า${stOf(n, o.a)}อยู่ ถ้าจะสลับวันนี้ เลือก "${DIRS[s]}"` : `${d} ${isMe(o.a)}กับ${isMe(o.b)}ไม่ได้เข้าคนละกะ สลับกันไม่ได้`;
+}
+function pickTap(o, n) {
+  const x = iso(n), add = d => { const y = iso(d); if (!o.picks.includes(y) && canPick(o, d)) o.picks = o.picks.concat(y); };
+  if (o.saving) return;
+  if (n < today()) return toast('วันที่ผ่านไปแล้ว แก้ในแอปไม่ได้');
+  if (o.type === 'swap' && !o.b) return toast('เลือกก่อนว่าสลับกับใคร');
+  const mate = o.type === 'undo' && !o.picks.includes(x) ? mateOfPick(o, n) : null;
+  if (o.rng) {
+    if (o.rng === true) { o.rng = n; add(n); }
+    else { const a = Math.min(o.rng, n), b = Math.max(o.rng, n), was = o.picks.length; for (let d = a; d <= b; d++) add(d); o.rng = null; if (!o.picks.length || (was === o.picks.length && !canPick(o, n))) toast('ในช่วงนั้นไม่มีวันที่เลือกได้'); }
+  } else if (o.picks.includes(x)) o.picks = o.picks.filter(y => y !== x);
+  else if (mate) { o.picks = o.picks.filter(y => y !== mate); toast(`เอาออกทั้งคู่แล้ว ${dDay(fromIso(mate))} กับ ${dDay(n)}`); }
+  else if (canPick(o, n)) add(n);
+  else return toast(whyNot(o, n));
   o.preview = null; o.err = ''; renderOv();
+  if (o.type === 'undo' && !wide() && o.picks.length) actCheck(o, true);
 }
-function tradeHtml(o) {
-  if (!o.b) return '';
-  const S = tradeSides(o), P = tradePicked(o, S), lack = tradeLack(o);
-  const side = (k, who, inst) => {
-    const have = P[k], need = P[k === 'am' ? 'pm' : 'am'].length - have.length, give = tradeOffer(S, P, k), weeks = [...new Set(S[k].map(n => n - (wd(n) + 6) % 7))];
-    let h = `<div class="tr"><div class="h">${av(who, 'sm')}<b>วันที่${who === ST.me ? 'คุณ' : esc(who)}เข้าบ่ายแทน${inst === ST.me ? 'คุณ' : esc(inst)}</b><span class="cnt ${have.length && !need ? 'ok' : ''}">${have.length ? `${have.length} วัน` : 'ยังไม่เลือก'}</span></div>`;
+// range of days + clear, under the days
+const pickTools = o => {
+  const n = o.picks.length, h = (ranged(o) ? `<button class="btn sm ${o.rng ? 'pri' : ''}" data-act="pkRange" aria-pressed="${!!o.rng}">${ic('cal', 's')}${!o.rng ? 'เลือกเป็นช่วง' : o.rng === true ? `${tapW()}วันแรก` : `${tapW()}วันสุดท้าย`}</button>` : '') + (n > 1 && o.type !== 'undo' ? `<button class="btn sm" data-act="pkClear">ล้าง ${n} วันที่เลือก</button>` : '');
+  return h ? `<div class="ptools">${h}</div>` : '';
+};
+const pickChips = (ns, cls) => `<div class="picks">${ns.map(n => `<button class="${cls}" data-act="trTap" data-n="${n}" aria-label="เอา ${esc(dDay(n))} ออก">${esc(dDay(n))}${I.x}</button>`).join('')}</div>`;
+const DIRS = { am: 'เช้า → บ่าย', pm: 'บ่าย → เช้า' };
+// swap / trade: which way the shift of person a changes, then only the days that fit the 2 people
+function daysHtml(o) {
+  const S = tradeSides(o), P = tradePicked(o, S), trade = o.way === 'trade', lack = trade ? tradeLack(o) : '', d1 = o.dir, d2 = d1 === 'am' ? 'pm' : 'am';
+  const dirs = `<div class="fld"><label>เปลี่ยนกะของ${esc(isMe(o.a))}</label><div class="opts" style="${pcols(2)}">${['am', 'pm'].map(k => `<button class="opt dir ${o.dir === k ? 'on' : ''}" data-act="actSet" data-f="dir" data-v="${k}" aria-pressed="${o.dir === k}"><span>${DIRS[k]}${o.b ? `<small>มี ${S[k].length} วัน</small>` : ''}</span></button>`).join('')}</div></div>`;
+  if (!o.b) return dirs;
+  const side = (k, who, title) => {
+    const have = P[k], need = trade ? P[k === 'am' ? 'pm' : 'am'].length - have.length : 0, give = trade ? tradeOffer(S, P, k) : [], weeks = [...new Set(S[k].map(n => n - (wd(n) + 6) % 7))], cls = !trade && k === 'am' ? 's-am' : 's-pm';
+    let h = `<div class="tr"><div class="h">${av(who, 'sm')}<b>${esc(title)}</b><span class="cnt ${have.length && !need ? 'ok' : ''}">${have.length ? `${have.length} วัน` : 'ยังไม่เลือก'}</span></div>`;
     if (!S[k].length) return h + '<p class="muted small" style="margin:8px 0 0">ในตารางตอนนี้ไม่มีวันแบบนี้</p></div>';
-    if (wide()) h += have.length ? `<div class="picks">${have.map(n => `<button class="s-pm" data-act="trTap" data-n="${n}" aria-label="เอา ${esc(dDay(n))} ออก">${esc(dDay(n))}${I.x}</button>`).join('')}</div>` : '<p class="muted small" style="margin:8px 0 0">คลิกวันที่ไม่จางในปฏิทิน</p>';
+    if (wide()) h += have.length ? pickChips(have, cls) : '<p class="muted small" style="margin:8px 0 0">คลิกวันที่ไม่จางในปฏิทิน</p>';
     else {
       const show = weeks.slice(0, Math.max(o.more[k] || 3, weeks.findIndex(w => have.some(n => n >= w && n < w + 7)) + 1)); let mo = '';
-      h += show.map(w => { const t = MONS[dt(w + 3).getUTCMonth()], y = mo === t ? '' : `<div class="mo">${t} ${yOf(w + 3)}</div>`; mo = t;
-        return `${y}<div class="wk">${[0, 1, 2, 3, 4, 5, 6].map(i => { const n = w + i, can = S[k].includes(n), on = have.includes(n); return `<button class="s-pm ${on ? 'on' : ''}" data-act="trTap" data-n="${n}" ${can ? '' : 'disabled'} aria-pressed="${on}" aria-label="${esc(dDay(n))}"><small>${DOW[wd(n)]}</small>${dt(n).getUTCDate()}</button>`; }).join('')}</div>`; }).join('');
+      h += show.map(w => { const d = S[k].find(n => n >= w), t = MONS[dt(d).getUTCMonth()], y = mo === t ? '' : `<div class="mo">${t} ${yOf(d)}</div>`; mo = t;
+        return `${y}<div class="wk">${[0, 1, 2, 3, 4, 5, 6].map(i => { const n = w + i, can = S[k].includes(n), on = have.includes(n); return `<button class="${cls} ${on ? 'on' : ''}" data-act="trTap" data-n="${n}" ${can ? '' : 'disabled'} aria-pressed="${on}" aria-label="${esc(dDay(n))}"><small>${DOW[wd(n)]}</small>${dt(n).getUTCDate()}</button>`; }).join('')}</div>`; }).join('');
       if (weeks.length > show.length) h += `<button class="btn sm full" style="margin-top:8px" data-act="trMore" data-v="${k}" data-n="${show.length + 4}">ดูสัปดาห์ต่อไป</button>`;
     }
     if (give.length) h += `<button class="btn sm full" style="margin-top:8px" data-act="trFill" data-v="${k}">เลือกให้: ${give.length > 3 ? `${give.length} วัน ${esc(dShort(give[0]))} – ${esc(dShort(give[give.length - 1]))}` : give.map(n => esc(dDay(n))).join(', ')}</button>`;
-    return h + '</div>';
+    return h + (trade ? '' : pickTools(o)) + '</div>';
   };
-  return `<div class="fld"><label>เลือกวัน</label>${side('am', o.a, o.b)}${side('pm', o.b, o.a)}
+  const a = isMe(o.a), b = isMe(o.b), W = { am: [o.a, a, b], pm: [o.b, b, a] };
+  if (!trade) return `${dirs}<div class="fld"><label>เลือกวัน</label>${side(d1, o.a, `วันที่${a}เข้า${d1 === 'am' ? 'บ่าย' : 'เช้า'}แทน${b}`)}</div>`;
+  return `${dirs}<div class="fld"><label>เลือกวัน</label>${side(d1, W[d1][0], `วันที่${W[d1][1]}เข้าบ่ายแทน${W[d1][2]}`)}${side(d2, W[d2][0], `วันที่${W[d2][1]}เข้าบ่ายแทนคืน`)}
     ${lack ? alertBox('info', esc(lack)) : alertBox('ok', `ครบแล้ว แทนกัน ${P.am.length} วันต่อ ${P.pm.length} วัน`)}</div>`;
 }
-async function actCheck(o) {
-  const A = ACTS[o.type];
+// phone: the team's month with the days to take back (the computer has the big month)
+function backCal(o) {
+  const D = ST.D, n0 = today(), { y, m } = o, first = monthStart(y, m), last = monthStart(y, m + 1) - 1, start = first - (wd(first) + 6) % 7, end = last + (7 - wd(last)) % 7;
+  const seen = new Set(); let dot = false, also = false;
+  let h = `<div class="card calbox" style="margin:0"><div class="calhd"><button class="icobtn" data-act="pkMove" data-v="-1" ${first > n0 ? '' : 'disabled'} aria-label="เดือนก่อน">${I.left}</button>
+    <div class="m">${MON[m]} ${y}</div><button class="icobtn" data-act="pkMove" data-v="1" ${D.days[D.days.length - 1][0] > last ? '' : 'disabled'} aria-label="เดือนถัดไป">${I.right}</button></div><div class="cal team">${calDow}`;
+  for (let n = start; n <= end; n++) {
+    const r = ST.byDay[n], mk = r ? backMark(o, n) : null, ed = n >= n0 && dotOn(o, n), can = canPick(o, n) || !!mk;
+    if (ed && !mk) dot = true; if (mk && mk[0] === 'also') also = true;
+    if (r && n >= first && n <= last) r.st.forEach(s => { if (kindOf(s)) seen.add(s); });
+    h += `<button class="${['cd', n < first || n > last ? 'out' : '', n === n0 ? 'today' : '', can ? '' : 'no', mk ? mk[0] : ''].filter(Boolean).join(' ')}" ${r ? `data-act="trTap" data-n="${n}"` : 'disabled'} aria-pressed="${!!mk && mk[0] === 'cx'}" aria-label="${esc(dDay(n))}${mk ? ' ' + mk[1] : ed ? ' มีรายการ' : ''}"><span class="n">${dt(n).getUTCDate()}</span>${r
+      ? `<span class="ppl">${r.cols.map((k, i) => kindOf(r.st[i]) ? `<span class="pp ${SCLS[r.st[i]] || 's-none'}${k === o.a ? ' me' : ''}"><i>${esc(k)}</i></span>` : '').join('')}</span>` : ''}${ed && !mk ? '<i class="edm"></i>' : ''}${mk ? `<span class="cxm">${I.undo}</span>` : r && r.warn && !r.old ? `<span class="warn">${I.warn}</span>` : ''}</button>`;
+  }
+  return h + `</div><div class="legend">${dot ? '<span><i class="edm"></i>มีรายการที่ลงไว้</span>' : ''}${also ? '<span style="color:var(--bad)">กรอบประ = กลับด้วย</span>' : ''}${[...seen].sort((a, b) => Object.keys(SCLS).indexOf(a) - Object.keys(SCLS).indexOf(b)).map(s => `<span class="${SCLS[s] || 's-none'}"><i></i>${esc(SHORT[s] || s)}</span>`).join('')}</div></div>`;
+}
+// the days of a reset: the month (phone) or the picked days as labels (computer: the month is in the middle)
+function backDays(o) {
+  const ns = o.picks.map(fromIso).sort((a, b) => a - b);
+  return `<div class="fld"><label>เลือกวันที่จะคืน <span class="muted small" style="font-weight:400">ได้หลายวัน</span></label>${wide() ? '' : backCal(o)}${ns.length ? pickChips(ns, 's-docx') : wide() ? '<div class="note" style="margin-top:0">ยังไม่ได้เลือก คลิกวันในปฏิทินได้หลายวัน</div>' : ''}${pickTools(o)}</div>`;
+}
+const undoName = o => { const t = [...new Set(o.picks.map(x => itemOf(fromIso(x), o.a)).filter(Boolean).map(it => undoTitle(it, o.a)))]; return t.length === 1 ? t[0] : t.length ? 'ยกเลิกหลายรายการ' : o.title; };
+// how many days change, for the button
+const daysOf = o => new Set(((o.preview || o.last || {}).changes || []).map(c => c.date)).size;
+async function actCheck(o, quiet) {
+  const A = ACTS[o.type], q = actReq(o), sig = JSON.stringify(q);
   if (A.friend && !o.b) { o.err = 'เลือกว่าแลกกับใคร'; return renderOv(); }
   if (o.way === 'trade' && tradeLack(o)) { o.err = tradeLack(o); return renderOv(); }
   if (A.two && (!o.from || !o.from2)) { o.err = 'เลือกวันที่ทั้ง 2 วัน'; return renderOv(); }
-  try { o.preview = await api('submitChange', actReq(o), false); o.err = ''; } catch (err) { o.err = err.message; o.preview = null; }
-  renderOv();
+  if (picky(o) && !q.picks.length) { o.err = 'เลือกวันก่อน'; return renderOv(); }
+  let pv = null, bad = '';
+  try { pv = await api('submitChange', q, false); } catch (err) { bad = err.message; }
+  if (JSON.stringify(actReq(o)) !== sig || o.done) return;                  // other days were tapped meanwhile
+  o.preview = pv; o.err = bad; renderOv();
+  if (quiet) return;
   const t = document.querySelector('#ov .chgs') || document.querySelector('#ov .alert.bad'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 function actHtml(o) {
   const A = ACTS[o.type], D = ST.D;
   if (o.done) return { main: doneHtml('เรียบร้อย', svSub(o.rid), o.done.warnings.length ? alertBox('bad', o.done.warnings.map(esc).join('<br>')) : '', o.rid),
     bar: `<button class="btn pri wide" data-act="closeOv">เสร็จ</button>` };
-  let h = ovHead(o.title || A.t) + (A.help ? alertBox('info', esc(A.help)) : '');
+  let h = ovHead(A.undo ? undoName(o) : o.title || A.t) + (A.help ? alertBox('info', esc(A.help)) : '');
   if (A.undo) {
-    const way = (on, v, t, d) => `<button class="ty way ${on ? 'on' : ''}" data-act="undoRun" data-v="${v}"><span class="rd"></span><div class="grow"><div class="a">${t}</div><div class="b">${d}</div></div></button>`, one = o.picks.length === 1, r0 = o.run.map(fromIso);
-    if (o.run.length > 1) h += way(one, 'one', `เฉพาะ ${esc(dDay(fromIso(o.day)))}`, '1 วัน') + way(!one, 'all', 'ทั้งชุดที่ติดกัน', `${o.run.length} วัน (${esc(dShort(r0[0]))} – ${esc(dShort(r0[r0.length - 1]))})`);
-    if (wide()) return { main: h + dkResult(o) };
+    const way = (on, v, t, d) => `<button class="ty way ${on ? 'on' : ''}" data-act="undoRun" data-v="${v}"><span class="rd"></span><div class="grow"><div class="a">${t}</div><div class="b">${d}</div></div></button>`, has = l => o.picks.length === l.length && l.every(x => o.picks.includes(x)), r0 = o.run.map(fromIso);
+    if (o.run.length > 1) h += way(has([o.day]), 'one', `เฉพาะ ${esc(dDay(fromIso(o.day)))}`, '1 วัน') + way(has(o.run), 'all', 'ทั้งชุดที่ติดกัน', `${o.run.length} วัน (${esc(dShort(r0[0]))} – ${esc(dShort(r0[r0.length - 1]))})`);
+    const none = alertBox('info', `${tapW()}วันที่จะยกเลิกในปฏิทิน ได้หลายวัน`);
+    if (wide()) return { main: h + (o.picks.length ? pickChips(o.picks.map(fromIso).sort((a, b) => a - b), 's-docx') + dkResult(o) : none) };
+    h += `<div class="fld"><label>วันที่จะยกเลิก <span class="muted small" style="font-weight:400">แตะเพิ่มหรือเอาออกได้</span></label>${backCal(o)}</div>`;
     if (o.err) h += alertBox('bad', esc(o.err));
-    h += o.preview ? previewHtml(o.preview) : o.err ? '' : '<div class="spin"></div>';
-    return { main: h, bar: `<button class="btn" data-act="closeOv">ไม่ยกเลิก</button><button class="btn bad wide" data-act="actSave" ${o.preview && o.preview.changes.length ? '' : 'disabled'}>${I.check}ยืนยันยกเลิก</button>` };
+    h += o.preview ? previewHtml(o.preview) : o.err ? '' : o.picks.length ? '<div class="spin"></div>' : none;
+    return { main: h, bar: `<button class="btn" data-act="closeOv">ไม่ยกเลิก</button><button class="btn bad wide" data-act="actSave" ${o.preview && o.preview.changes.length ? '' : 'disabled'}>${I.check}ยืนยันยกเลิก${daysOf(o) > 1 ? ` ${daysOf(o)} วัน` : ''}</button>` };
   }
   if (A.ways && D.trade) h += WAYS.map(([v, t, d]) => `<button class="ty way ${o.way === v ? 'on' : ''}" data-act="actSet" data-f="way" data-v="${v}" aria-pressed="${o.way === v}"><span class="rd"></span><div class="grow"><div class="a">${t}</div><div class="b">${d}</div></div></button>`).join('');
   const pick = (label, f, list) => wide() && list.length < 5 ? `<div class="fld"><label>${label}</label><div class="ppick" style="grid-template-columns:repeat(${list.length},minmax(0,1fr))">${list.map(k => `<button class="up ${o[f] === k ? 'on' : ''}" data-act="actSet" data-f="${f}" data-v="${esc(k)}">${av(k, 'sm')}${esc(k)}</button>`).join('')}</div></div>`
@@ -1693,7 +1799,8 @@ function actHtml(o) {
     `<button class="opt ${o[f] === k ? 'on' : ''}" data-act="actSet" data-f="${f}" data-v="${esc(k)}">${k === '*' ? 'ทุกคน' : av(k, 'sm') + esc(k)}</button>`).join('')}</div></div>`;
   if (ST.admin || o.type === 'doc') h += pick(o.type === 'doc' ? 'ใครรวมเอกสาร' : 'ของใคร', 'a', (A.all ? ['*'].concat(D.people) : D.people).filter(k => ST.admin || k === ST.me));
   if (A.friend) h += pick('กับใคร', 'b', D.people.filter(k => k !== o.a));
-  if (o.way === 'trade') h += tradeHtml(o);
+  if (o.type === 'swap' && picky(o)) h += daysHtml(o);
+  else if (picky(o)) h += backDays(o);
   else if (A.range) h += `<div class="two"><div class="fld"><label>ตั้งแต่</label><input type="date" data-in="actFrom" value="${o.from}" min="${iso(today())}"></div>
     <div class="fld"><label>ถึง</label><input type="date" data-in="actTo" value="${o.to}" min="${o.from}"></div></div>`;
   if (A.two) h += `<div class="fld"><label>${A.two[0]}</label><input type="date" data-in="actFrom" value="${o.from}"></div>
@@ -1705,8 +1812,11 @@ function actHtml(o) {
   if (o.err) h += alertBox('bad', esc(o.err));
   if (o.preview) h += previewHtml(o.preview);
   if (o.way === 'trade' && tradeLack(o)) return { main: h, bar: '<button class="btn pri wide" disabled>ตรวจสอบ</button>' };
+  const yes = o.type === 'reset' ? `คืนคิว${daysOf(o) > 1 ? ` ${daysOf(o)} วัน` : ''}` : 'บันทึก';
+  if (picky(o) && o.way !== 'trade' && !(o.preview && o.preview.changes.length)) return { main: h, bar: `<span class="grow">${o.picks.length ? `<b>เลือก ${o.picks.length} วัน</b>` : '<span class="muted">ยังไม่ได้เลือกวัน</span>'}</span>
+    <button class="btn pri" style="min-width:152px" data-act="actCheck" ${o.picks.length ? '' : 'disabled'}>ตรวจสอบ${I.right}</button>` };
   return { main: h, bar: o.preview && o.preview.changes.length
-    ? `<button class="btn" data-act="actEdit">แก้ไข</button>${okBtn('actSave', 'บันทึก', true)}`
+    ? `<button class="btn" data-act="actEdit">แก้ไข</button>${okBtn('actSave', yes, true)}`
     : `<button class="btn pri wide" data-act="actCheck">ตรวจสอบ</button>` };
 }
 
@@ -1949,7 +2059,7 @@ function dkCal(o) {
   const d0 = D.days[0][0], d1 = D.days[D.days.length - 1][0];
   const canPrev = (D.histFirst != null ? Math.min(D.histFirst, d0) : d0) < first, canNext = d1 > last;
   const inTeam = D.cols.includes(ST.me), mine = !o && ST.cal.dmode === 'me' && inTeam, live = o && !o.done;
-  const plan = live && o.t === 'book' ? bookPlan(o) : {};
+  const plan = live && o.t === 'book' ? bookPlan(o) : {}, back = live && o.t === 'act' && picky(o) && o.type !== 'swap';
   const fresh = new Set(o && o.done ? (o.done.changes || []).map(c => dmyIn(c.date)) : []);
   let h = `<div class="top"><button class="icobtn" data-act="calMove" data-v="-1" ${canPrev ? '' : 'disabled'} aria-label="เดือนก่อน">${I.left}</button><div class="mname">${MON[m]} ${y}</div>
     <button class="icobtn" data-act="calMove" data-v="1" ${canNext ? '' : 'disabled'} aria-label="เดือนถัดไป">${I.right}</button>
@@ -1966,10 +2076,10 @@ function dkCal(o) {
     const mates = mine && r ? r.cols.filter((k, i) => k !== ST.me && kindOf(r.st[i]) === 'leave') : [];
     const body = !r ? '' : mine ? `<span class="big">${esc(NICE[s] || s || '')}</span>${shiftTime(s) ? `<span class="tiny">${esc(shiftTime(s))}</span>` : ''}${r.doc === ST.me ? '<span class="tiny">รวมเอกสาร</span>' : ''}${mates.length ? `<span class="tiny">ลา: ${mates.map(esc).join(', ')}</span>` : ''}`
       : dkLines(r);
-    h += `<button class="${cls}" ${r ? `data-act="dkDay" data-n="${n}"` : 'disabled'} title="${esc(dLong(n))}${H[n] ? ' · ' + esc(H[n]) : ''}"><span class="h"><span class="n">${dt(n).getUTCDate()}</span>
+    h += `<button class="${cls}" ${r ? `data-act="dkDay" data-n="${n}"` : 'disabled'} title="${esc(dLong(n))}${H[n] ? ' · ' + esc(H[n]) : ''}"><span class="h"><span class="n">${dt(n).getUTCDate()}</span>${back && n >= n0 && dotOn(o, n) ? '<i class="edm" title="มีรายการที่ลงไว้"></i>' : ''}
       ${pick && pick[1] ? '' : H[n] ? `<span class="hn">${esc(H[n])}</span>` : ''}${pick && pick[1] ? `<span class="tagx">${esc(pick[1])}</span>` : r && r.warn && !r.old ? `<span class="warn" title="${esc(r.warn)}">${I.warn}</span>` : ''}</span>${body}</button>`;
   }
-  h += `</div><div class="legend dl">${mine ? '' : `<span class="s-doc" style="color:var(--muted)">${ic('doc', 's')}รวมเอกสาร</span><span class="muted">${ic('swap', 's')}สลับหรือแทนกะ</span>${inTeam ? '<span><u style="font-weight:600;color:var(--ink)">ขีดเส้นใต้</u>คุณ</span>' : ''}`}<span style="color:var(--bad)">${ic('warn', 's')}<span class="muted">กะวันนั้นขาดคนหรือเกิน</span></span></div>`;
+  h += `</div><div class="legend dl">${back ? '<span><i class="edm"></i>มีรายการที่ลงไว้</span>' : ''}${mine ? '' : `<span class="s-doc" style="color:var(--muted)">${ic('doc', 's')}รวมเอกสาร</span><span class="muted">${ic('swap', 's')}สลับหรือแทนกะ</span>${inTeam ? '<span><u style="font-weight:600;color:var(--ink)">ขีดเส้นใต้</u>คุณ</span>' : ''}`}<span style="color:var(--bad)">${ic('warn', 's')}<span class="muted">กะวันนั้นขาดคนหรือเกิน</span></span></div>`;
   setTimeout(() => loadOldMonth(y, m), 0);
   return h;
 }
@@ -1977,7 +2087,8 @@ function dkCal(o) {
 function dkPicked(o, n, it, p) {
   if (o.t === 'book') return it ? (it.cancel ? ['cx', 'ยกเลิก'] : [p.adv ? 'pk adv' : 'pk', KSHORT[it.kind]]) : o.want === n ? ['pk', 'เลือกประเภท'] : null;
   const A = ACTS[o.type], a = fromIso(o.from), b = fromIso(o.to);
-  if (A.undo) return o.picks.some(x => fromIso(x) === n || mateDay(topTxt(lockOf(fromIso(x), o.a))) === n) ? ['cx', 'ยกเลิก'] : null;
+  if (picky(o) && o.type !== 'swap') return backMark(o, n);
+  if (picky(o) && o.way === 'same') return o.picks.includes(iso(n)) ? ['pk', `${o.a}${o.dir === 'am' ? 'บ่าย' : 'เช้า'}`] : null;
   if (o.way === 'trade') return o.picks.includes(iso(n)) ? ['pk', `${stOf(n, o.a) === 'เช้า' ? o.a : o.b}บ่าย`] : null;
   if (A.two) return n === a ? ['pk', o.type === 'moveOff' ? 'มาทำ' : 'วันที่ 1'] : n === fromIso(o.from2) ? ['pk', o.type === 'moveOff' ? 'หยุดแทน' : 'วันที่ 2'] : null;
   return n >= a && n <= b ? ['pk', ''] : null;
@@ -1985,16 +2096,19 @@ function dkPicked(o, n, it, p) {
 function dkCan(o, n) {
   const r = ST.byDay[n];
   if (!r || r.old || n < today()) return false;
-  if (o.t === 'act' && (o.type === 'undo' || o.way === 'trade')) { const x = [stOf(n, o.a), stOf(n, o.b)]; return o.type === 'undo' ? !!dkPicked(o, n) : !!o.b && x.includes('เช้า') && x.includes('บ่าย'); }
+  if (o.t === 'act' && picky(o)) return canPick(o, n) || (o.type === 'undo' && !!backMark(o, n));
   return o.t !== 'book' || !!o.items[n] || ['am', 'pm', 'leave'].includes(kindOf(stOf(n, o.a)));
 }
 function dkTip(o) {
   if (o.direct) return 'คลิกวันที่ลงหยุดไว้วันอื่น ถ้าจะยกเลิกพร้อมกัน';
   if (o.t === 'book') return o.want != null ? `จะหยุด ${dDay(o.want)} เลือกประเภททางขวา` : o.type ? `คลิกวันที่${o.a === ST.me ? 'คุณ' : ` ${o.a} `}จะหยุด ${o.ref ? `1 วัน ด้วยสิทธิ์ที่เลือก คลิกวันอื่นคือย้าย` : `(${KL[o.type][1]}) คลิกซ้ำคือไม่เลือก`}` : 'เลือกประเภทวันหยุดทางขวา แล้วคลิกวันในปฏิทิน';
   const A = ACTS[o.type];
-  if (A.undo) return 'ดูผลทางขวา แล้วกดยืนยันยกเลิก';
+  if (o.rng) return o.rng === true ? 'คลิกวันแรกของช่วง' : `คลิกวันสุดท้ายของช่วง (เริ่ม ${dDay(o.rng)})`;
+  if (A.undo) return o.picks.length ? 'คลิกเพิ่มหรือเอาวันออกได้ แล้วกดยืนยันทางขวา' : 'คลิกวันที่จะยกเลิก ได้หลายวัน';
+  if (picky(o) && o.type === 'reset') return o.picks.length ? `เลือก ${o.picks.length} วัน คลิกเพิ่มหรือคลิกซ้ำเพื่อเอาออก` : 'คลิกวันที่จะคืนคิว ได้หลายวัน';
   if (A.friend && !o.b) return 'เลือกเพื่อนทางขวาก่อน แล้วคลิกวันในปฏิทิน';
   if (o.way === 'trade') return tradeLack(o) || 'ครบแล้ว ดูผลทางขวา แล้วกดบันทึก';
+  if (picky(o)) return `คลิกวันที่ไม่จาง ได้หลายวัน (${DIRS[o.dir]})`;
   if (A.two) return `คลิกวันในปฏิทิน: ${A.two[o.nx === 'from2' ? 1 : 0]}`;
   return o.anchor ? 'คลิกวันสุดท้าย ถ้าหลายวัน' : 'คลิกวันในปฏิทิน ถ้าหลายวันให้คลิกวันแรกแล้ววันสุดท้าย';
 }
@@ -2007,8 +2121,7 @@ function dkDay(n) {
 }
 function dkActTap(o, n) {
   if (n < today()) return toast('วันที่ผ่านไปแล้ว แก้ในแอปไม่ได้');
-  if (o.type === 'undo') return;
-  if (o.way === 'trade') return tradeTap(o, n);
+  if (picky(o)) return pickTap(o, n);
   o.seed = true;
   if (ACTS[o.type].two) { const f = o.nx === 'from2' ? 'from2' : 'from'; o[f] = iso(n); o.nx = f === 'from' ? 'from2' : 'from'; }
   else if (o.anchor && n >= fromIso(o.from)) { o.to = iso(n); o.anchor = false; }
@@ -2051,7 +2164,7 @@ function dkCheck(o) {
   if (o.preview) o.last = o.preview;
   o.preview = null; o.err = ''; o.checking = false;
   const plan = A ? {} : bookPlan(o), bad = Object.keys(plan).find(n => plan[n].err || plan[n].wait);
-  const ready = A ? (!A.friend || o.b) && (o.way !== 'trade' || !tradeLack(o)) && (!A.two || (o.from && o.from2)) : req.items.length && !bad;
+  const ready = A ? (!A.friend || o.b) && (!picky(o) || req.picks.length > 0) && (o.way !== 'trade' || !tradeLack(o)) && (!A.two || (o.from && o.from2)) : req.items.length && !bad;
   if (bad && plan[bad].err) o.err = plan[bad].err;
   if (!ready) { o.last = null; o.idle = true; if (bad && plan[bad].wait) o.sig = ''; return setTimeout(() => { if (panelOv() === o) render(); }, 0); }
   if (here(ST.D)) {
@@ -2103,8 +2216,8 @@ function dkBook(o) {
 function dkAct(o) {
   const x = actHtml(o);
   if (o.done) return { key: 'done', body: x.main, foot: '<button class="btn pri" data-act="closeOv">เสร็จ</button>' };
-  if (o.type === 'undo') return { key: 'act', body: x.main, foot: `<button class="btn" style="flex:0 0 auto" data-act="closeOv">ไม่ยกเลิก</button><button class="btn bad" data-act="actSave" ${canSave(o) ? '' : 'disabled'}>${I.check}ยืนยันยกเลิก</button>` };
-  return { key: 'act', body: x.main, foot: `<button class="btn" style="flex:0 0 auto" data-act="closeOv">ปิด</button><button class="btn pri" data-act="actSave" ${canSave(o) ? '' : 'disabled'}>${I.check}บันทึก</button>` };
+  if (o.type === 'undo') return { key: 'act', body: x.main, foot: `<button class="btn" style="flex:0 0 auto" data-act="closeOv">ไม่ยกเลิก</button><button class="btn bad" data-act="actSave" ${canSave(o) ? '' : 'disabled'}>${I.check}ยืนยันยกเลิก${daysOf(o) > 1 ? ` ${daysOf(o)} วัน` : ''}</button>` };
+  return { key: 'act', body: x.main, foot: `<button class="btn" style="flex:0 0 auto" data-act="closeOv">ปิด</button><button class="btn pri" data-act="actSave" ${canSave(o) ? '' : 'disabled'}>${I.check}${o.type === 'reset' ? `คืนคิว${daysOf(o) > 1 ? ` ${daysOf(o)} วัน` : ''}` : 'บันทึก'}</button>` };
 }
 
 // ---------- leave: everybody at once, details of the chosen person below ----------
@@ -2347,12 +2460,15 @@ document.addEventListener('click', async e => {
     case 'bkDel': delete o.items[n]; if (!Object.keys(o.items).length) { o.step = 'pick'; return renderOv(); } return bookCheck(o);
     case 'bkSave': el.disabled = true; return bookSave(o);
     case 'bkSeeCal': { closeOv(); ST.tab = 'cal'; ST.cal.y = yOf(n); ST.cal.m = dt(n).getUTCMonth(); ST.cal.sel = n; ST.cal.mode = 'me'; return render(); }
-    case 'actSet': o[el.dataset.f] = v; o.preview = null; if (el.dataset.f === 'a' && o.b === v) o.b = ''; o.err = ''; tradeFix(o); return renderOv();
-    case 'trTap': return tradeTap(o, n);
+    case 'actSet': o[el.dataset.f] = v; o.preview = null; if (el.dataset.f === 'a' && o.b === v) o.b = ''; if (el.dataset.f === 'dir') o.dirBy = true; o.err = ''; pickFix(o); return renderOv();
+    case 'trTap': return pickTap(o, n);
+    case 'pkRange': o.rng = o.rng ? null : true; return renderOv();
+    case 'pkClear': o.picks = []; o.rng = null; o.preview = null; o.err = ''; return renderOv();
+    case 'pkMove': { const t = new Date(Date.UTC(o.y, o.m + +v, 1)); o.y = t.getUTCFullYear(); o.m = t.getUTCMonth(); return renderOv(); }
     case 'trMore': o.more[v] = n; return renderOv();
     case 'trFill': { const S = tradeSides(o); o.picks = o.picks.concat(tradeOffer(S, tradePicked(o, S), v).map(iso)); o.preview = null; o.err = ''; return renderOv(); }
     case 'undoAct': return undoOpen(el.dataset.k, n);
-    case 'undoRun': o.picks = v === 'all' ? o.run.slice() : [o.day]; o.preview = null; renderOv(); return wide() ? null : actCheck(o);
+    case 'undoRun': o.picks = v === 'all' ? o.run.slice() : [o.day]; o.preview = null; renderOv(); return wide() ? null : actCheck(o, true);
     case 'actCheck': return actCheck(o);
     case 'actEdit': o.preview = null; return renderOv();
     case 'actSave': el.disabled = true; if (here(ST.D) && saveOn(o, 'submitChange', actReq(o))) return; o.saving = true; try { o.done = await api('submitChange', actReq(o), true); refresh(true); } catch (err) { o.err = err.message; o.preview = null; } o.saving = false; return renderOv();

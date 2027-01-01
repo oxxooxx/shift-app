@@ -1,6 +1,6 @@
 // offline shell: the app's own files are cached (new version fetched in the background); server calls are never cached
 // 'shift-test-…' in the copy for the test sheet (build_release.js): both live on the same site, each clears only its own old versions
-const CACHE = 'shift-test-v10';
+const CACHE = 'shift-test-v11';
 const FILES = ['./', 'index.html', 'config.js', 'engine.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

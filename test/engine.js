@@ -323,6 +323,13 @@ function applyRequest(cfg, table, req) {
     set(n, c, S_PM, `${c} เข้าบ่ายแทน${leaving} · ${why}`);
     addNote(n, `${c} เข้าบ่ายแทน`);
   };
+  const pickList = () => {
+    if (!req.picks) return null;
+    const list = [...new Set(req.picks)].sort((x, y) => x - y);
+    if (!list.length) throw new Error('ยังไม่ได้เลือกวัน');
+    if (list.length > MAX_SPAN) throw new Error(`ลงได้ไม่เกิน ${MAX_SPAN} วันต่อครั้ง`);
+    return list;
+  };
   const leaveDays = (kind, why, days = dayList(req.from, req.to)) => days.forEach(n => {
     const s = st(n, a);
     if (!WORKING.includes(s) && !LEAVES.includes(s)) return skip(n, `${a} ${s || 'ว่าง'} อยู่แล้ว`);
@@ -335,10 +342,8 @@ function applyRequest(cfg, table, req) {
     case 'swap': {
       need(a, 'คนที่ 1'); need(b, 'คนที่ 2');
       if (a === b) throw new Error('เลือกคน 2 คนที่ไม่ซ้ำกัน');
-      const picks = req.picks && [...new Set(req.picks)].sort((x, y) => x - y);
-      if (picks && !picks.length) throw new Error('ยังไม่ได้เลือกวันที่จะแทนกะกัน');
-      if (picks && picks.length > MAX_SPAN) throw new Error(`ลงได้ไม่เกิน ${MAX_SPAN} วันต่อครั้ง`);
-      const trade = !!picks || req.from2 != null;
+      const picks = pickList();
+      const trade = req.way !== 'same' && (!!picks || req.from2 != null);
       const days = (picks || [...new Set(dayList(req.from, req.to).concat(req.from2 != null ? dayList(req.from2, req.to2) : []))]).filter(n => {
         const x = st(n, a), y = st(n, b);
         if (!WORKING.includes(x) || !WORKING.includes(y)) skip(n, `${!WORKING.includes(x) ? a : b} ไม่ได้เข้างาน`);
@@ -456,7 +461,7 @@ function applyRequest(cfg, table, req) {
     }
     case 'reset': {
       const who = a === '*' ? cols : (need(a, 'ชื่อ'), [a]);
-      const why = tag(`↩ คืนคิวปกติ (${a === '*' ? 'ทุกคน' : a})`), days = dayList(req.from, req.to), links = [], also = {};
+      const why = tag(`↩ คืนคิวปกติ (${a === '*' ? 'ทุกคน' : a})`), days = pickList() || dayList(req.from, req.to), links = [], also = {};
       const seen = (n, k) => { if (!who.includes(k)) (also[k] = also[k] || new Set()).add(n); };
       const undoNote = (n, before, old, oldDoc) => {
         const r = rows[n], now = cols.flatMap(k => itemsOf(r.lock[k])), gone = cols.flatMap(k => itemsOf(old[k])).filter(t => !now.includes(t));
@@ -493,7 +498,7 @@ function applyRequest(cfg, table, req) {
     }
     case 'undo': {
       need(a, 'ชื่อ');
-      const done = new Set(), also = new Set(), days = req.picks || dayList(req.from, req.to);
+      const done = new Set(), also = new Set(), days = pickList() || dayList(req.from, req.to);
       days.forEach(n => {
         if (done.has(n)) return;
         if (req.today != null && n < req.today) return skip(n, 'วันที่ผ่านไปแล้ว ยกเลิกไม่ได้');
@@ -586,7 +591,7 @@ function getData(withRaw) {
   return Object.assign({
     cols: table.cols, people: cfg.names, rotation: cfg.rotation,
     statuses: STATUSES, kinds: KINDS, docHead: H_DOC, docNone: DOC_NONE, docDays: cfg.docDays,
-    today: dayNum(new Date(), cfg.tz), times: cfg.times, workoffTag: WORKOFF_TAG, trade: true,
+    today: dayNum(new Date(), cfg.tz), times: cfg.times, workoffTag: WORKOFF_TAG, trade: 2,
     histFirst: arch.length ? Math.min(...arch) : null,
     offs: Object.fromEntries(cfg.names.map(k => [k, offTimeline(cfg, k)])),
     leave: leavePayload(sh, cfg, table, undefined, lcfg),
@@ -943,5 +948,5 @@ function fresh(D, table) {
 // the same data on another day (the app stayed open past midnight)
 function redate(D, now) { SNAP = D; NOW = now; try { return Object.assign({}, D, getData(true), { histFirst: D.histFirst }); } finally { SNAP = null; } }
 
-return { v: '1848af2be7cd', run, redate, print: resultPrint };
+return { v: 'a463cd372c9d', run, redate, print: resultPrint };
 })();
